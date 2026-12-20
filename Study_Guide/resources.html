@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session 09 — Verified Resources &amp; Next Steps</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-views-fundamentals-simple-complex-views-units-0102" style="display:inline-block;">1. Views Fundamentals, Simple &amp; Complex Views (Units 01–02)</a></li>
+<li><a dir="ltr" href="#2-indexed-views-unit-03" style="display:inline-block;">2. Indexed Views (Unit 03)</a></li>
+<li><a dir="ltr" href="#3-tcl-transactions-savepoints-unit-04" style="display:inline-block;">3. TCL, Transactions &amp; Savepoints (Unit 04)</a></li>
+<li><a dir="ltr" href="#4-transactions-with-trycatch-error-handling-unit-05" style="display:inline-block;">4. Transactions with TRY...CATCH &amp; Error Handling (Unit 05)</a></li>
+<li><a dir="ltr" href="#5-acid-properties-isolation-levels-locking-wal-unit-06" style="display:inline-block;">5. ACID Properties, Isolation Levels, Locking &amp; WAL (Unit 06)</a></li>
+<li><a href="#6-next-steps-session-09">6. Next Steps (ماذا تدرس بعد Session 09؟)</a></li>
+<li><a dir="ltr" href="#7-hands-on-mini-project-aspnet-core-sql-server" style="display:inline-block;">7. Hands-On Mini Project (ASP.NET Core + SQL Server)</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="session-09-verified-resources-next-steps">Session 09 — Verified Resources &amp; Next Steps</h1>
+<blockquote>
+<p><strong>جميع الروابط في هذه الصفحة تم التحقق منها فعلياً (<bdi dir="ltr">HTTP 200 OK</bdi>)</strong> ومطابقة عناوينها بتاريخ <code dir="ltr">2026-12-16</code> في ملف <code dir="ltr">sources.json</code>.</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-views-fundamentals-simple-complex-views-units-0102" style="text-align: right;">1. Views Fundamentals, Simple &amp; Complex Views (Units 01–02)</h2>
+<ol>
+<li><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/relational-databases/views/views" rel="noopener noreferrer" target="_blank">Views - SQL Server</a></strong></li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Junior -&gt; Mid</li>
+<li>
+<p><strong>Why read it:</strong> المرجع الرسمي الشامل لشرح أنواع الـ <bdi dir="ltr">Views</bdi>، قيود التعديل على <bdi dir="ltr">Updatable Views</bdi>، وكيفية استخدام الـ <bdi dir="ltr">Views</bdi> كطبقة <bdi dir="ltr">Security</bdi> و <bdi dir="ltr">Abstraction</bdi> فوق الجداول الأساسية.</p>
+</li>
+<li>
+<p><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/t-sql/statements/create-view-transact-sql" rel="noopener noreferrer" target="_blank">CREATE VIEW (Transact-SQL)</a></strong></p>
+</li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Junior -&gt; Mid</li>
+<li><strong>Why read it:</strong> الدليل الكامل لصياغة <code dir="ltr">CREATE OR ALTER VIEW</code> وخيارات <code dir="ltr">WITH SCHEMABINDING</code> و <code dir="ltr">WITH CHECK OPTION</code> و <code dir="ltr">WITH ENCRYPTION</code> مع جميع القيود الرسمية.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="2-indexed-views-unit-03" style="text-align: right;">2. Indexed Views (Unit 03)</h2>
+<ol>
+<li><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views" rel="noopener noreferrer" target="_blank">Create Indexed Views</a></strong></li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Mid -&gt; Senior</li>
+<li><strong>Why read it:</strong> القائمة الرسمية الكاملة لمتطلبات <code dir="ltr">SET</code> <bdi dir="ltr">Options</bdi>، قواعد الـ <bdi dir="ltr">Deterministic Functions</bdi>، متطلبات <code dir="ltr">COUNT_BIG(*)</code>، والفرق الحاسم بين <bdi dir="ltr">Enterprise Edition</bdi> و <bdi dir="ltr">Standard Edition</bdi> في استخدام <code dir="ltr">WITH (NOEXPAND)</code>.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="3-tcl-transactions-savepoints-unit-04" style="text-align: right;">3. TCL, Transactions &amp; Savepoints (Unit 04)</h2>
+<ol>
+<li><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql" rel="noopener noreferrer" target="_blank">Transactions (Transact-SQL)</a></strong></li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Junior -&gt; Mid</li>
+<li>
+<p><strong>Why read it:</strong> شرح رسمي لأنماط الـ <bdi dir="ltr">Transactions</bdi> (<bdi dir="ltr">Autocommit / Explicit / Implicit</bdi>)، وسلوك <code dir="ltr">@@TRANCOUNT</code> في الـ <bdi dir="ltr">Nested Transactions</bdi>، وكيفية إدارة بداية ونهاية كل عملية.</p>
+</li>
+<li>
+<p><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/t-sql/language-elements/save-transaction-transact-sql" rel="noopener noreferrer" target="_blank">SAVE TRANSACTION (Transact-SQL)</a></strong></p>
+</li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Mid</li>
+<li><strong>Why read it:</strong> يشرح بالضبط سلوك <bdi dir="ltr">Savepoints</bdi>، لماذا لا يغيّر <code dir="ltr">ROLLBACK TRANSACTION SavepointName</code> قيمة <code dir="ltr">@@TRANCOUNT</code>، ومتى يجب استخدام <bdi dir="ltr">Savepoints</bdi> في الـ <bdi dir="ltr">Stored Procedures</bdi> المتداخلة.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="4-transactions-with-trycatch-error-handling-unit-05" style="text-align: right;">4. Transactions with <code dir="ltr">TRY...CATCH</code> &amp; Error Handling (Unit 05)</h2>
+<ol>
+<li><strong><a dir="ltr" href="https://www.sommarskog.se/error_handling/Part1.html" rel="noopener noreferrer" target="_blank">Error and Transaction Handling in SQL Server (Part One)</a></strong></li>
+<li><strong>Author / Site:</strong> Erland Sommarskog (SQL Server MVP) | <strong>Date:</strong> 2024 | <strong>Level:</strong> Mid -&gt; Senior</li>
+<li><strong>Why read it:</strong> المرجع الذهبي رقم واحد عالمياً في التعامل مع الأخطاء والـ <bdi dir="ltr">Transactions</bdi> في <bdi dir="ltr">SQL Server</bdi>؛ يشرح بعمق <code dir="ltr">SET XACT_ABORT ON</code>، <code dir="ltr">XACT_STATE()</code>، <code dir="ltr">THROW;</code>، ولماذا يسبب <bdi dir="ltr">Client Command Timeout</bdi> كارثة <bdi dir="ltr">Orphaned Transactions.</bdi></li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-acid-properties-isolation-levels-locking-wal-unit-06" style="text-align: right;">5. ACID Properties, Isolation Levels, Locking &amp; WAL (Unit 06)</h2>
+<ol>
+<li><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql" rel="noopener noreferrer" target="_blank">SET TRANSACTION ISOLATION LEVEL (Transact-SQL)</a></strong></li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Mid -&gt; Senior</li>
+<li>
+<p><strong>Why read it:</strong> جدول مقارنة رسمي لمستويات العزل الخمسة (<code dir="ltr">READ UNCOMMITTED</code>, <code dir="ltr">READ COMMITTED</code>, <code dir="ltr">REPEATABLE READ</code>, <code dir="ltr">SNAPSHOT</code>, <code dir="ltr">SERIALIZABLE</code>) والظواهر التي يمنعها كل مستوى.</p>
+</li>
+<li>
+<p><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide" rel="noopener noreferrer" target="_blank">Transaction Locking and Row Versioning Guide</a></strong></p>
+</li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Senior</li>
+<li>
+<p><strong>Why read it:</strong> شرح معماري عميق لكيفية عمل الـ <bdi dir="ltr">Locks</bdi> (<bdi dir="ltr">Shared / Exclusive / Update / Intent / Key-Range</bdi>) مقابل <strong>RCSI (<code dir="ltr">READ_COMMITTED_SNAPSHOT</code>)</strong> و <strong>Row Version Store</strong> في <code dir="ltr">tempdb</code>.</p>
+</li>
+<li>
+<p><strong><a dir="ltr" href="https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-log-architecture-and-management-guide" rel="noopener noreferrer" target="_blank">SQL Server Transaction Log Architecture and Management Guide</a></strong></p>
+</li>
+<li><strong>Author / Site:</strong> Microsoft Learn | <strong>Date:</strong> 2025 | <strong>Level:</strong> Senior</li>
+<li><strong>Why read it:</strong> يشرح <strong>Write-Ahead Logging (WAL)</strong>، دورة الـ <bdi dir="ltr">Checkpoint</bdi>، كيف يحقق <bdi dir="ltr">SQL Server</bdi> خاصية <strong>Durability (D)</strong> في <bdi dir="ltr">ACID</bdi>، وكيف يعمل <bdi dir="ltr">Crash Recovery</bdi> (<bdi dir="ltr">Redo / Undo</bdi>).</li>
+</ol>
+<hr/>
+<h2 id="6-next-steps-session-09">6. <bdi dir="ltr">Next Steps</bdi> (ماذا تدرس بعد <bdi dir="ltr">Session 09</bdi>؟)</h2>
+<ol>
+<li><strong>Execution Plans &amp; Performance Tuning:</strong> قراءة الـ <bdi dir="ltr">Actual Execution Plan</bdi>، الفرق بين <bdi dir="ltr">Clustered Index Seek / Scan</bdi> و <bdi dir="ltr">Key Lookup</bdi>، وتحليل <code dir="ltr">SET STATISTICS IO, TIME ON</code>.</li>
+<li><strong>Deadlocks &amp; Concurrency Diagnostics:</strong> استخدام <bdi dir="ltr">Extended Events</bdi> (<code dir="ltr">system_health</code>) لقراءة الـ <bdi dir="ltr">Deadlock Graph</bdi> وتطبيق <bdi dir="ltr">Consistent Lock Ordering</bdi> و <code dir="ltr">UPDLOCK</code>.</li>
+<li><strong>EF Core Transactions &amp; Concurrency Control:</strong> التعامل مع <code dir="ltr">DbContext.Database.BeginTransactionAsync()</code>، <code dir="ltr">RowVersion</code> (<code dir="ltr">[Timestamp]</code>) للـ <bdi dir="ltr">Optimistic Concurrency</bdi>، و <code dir="ltr">ExecutionStrategy</code> للـ <bdi dir="ltr">Transient Retries.</bdi></li>
+<li><strong>Database Security &amp; Row-Level Security (RLS):</strong> مقارنة استخدام <bdi dir="ltr">Views</bdi> للأمان مع <strong>Row-Level Security (RLS)</strong> و <strong>Dynamic Data Masking (DDM)</strong>.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="7-hands-on-mini-project-aspnet-core-sql-server" style="text-align: right;">7. Hands-On Mini Project (ASP.NET Core + SQL Server)</h2>
+<p><strong>المشروع المقترح:</strong> <strong>Mini Ledger &amp; Department Analytics API</strong> (ASP.NET Core Web API + SQL Server + Dapper / <code dir="ltr">Microsoft.Data.SqlClient</code>).</p>
+<ul>
+<li><strong>الطبقة الأولى — <bdi dir="ltr">Reporting Views:</bdi></strong></li>
+<li>أنشئ <bdi dir="ltr">Simple View</bdi> <code dir="ltr">dbo.vw_PublicAccountSummary</code> تخفي البيانات الحساسة وتفعّل <code dir="ltr">WITH CHECK OPTION</code>.</li>
+<li>أنشئ <bdi dir="ltr">Indexed View</bdi> <code dir="ltr">dbo.vw_DailyLedgerTotals</code> (<code dir="ltr">WITH SCHEMABINDING</code> + <code dir="ltr">COUNT_BIG(*)</code>) لحساب إجمالي الإيداعات والسحوبات اليومية، واستعلم عنها من الـ <bdi dir="ltr">API</bdi> باستخدام <code dir="ltr">WITH (NOEXPAND)</code>.</li>
+<li><strong>الطبقة الثانية — <bdi dir="ltr">Transactional Transfer Engine:</bdi></strong></li>
+<li>أنشئ <bdi dir="ltr">Stored Procedure</bdi> <code dir="ltr">dbo.usp_TransferFunds</code> بـ <code dir="ltr">SET XACT_ABORT ON</code> و <code dir="ltr">UPDLOCK</code> (<bdi dir="ltr">Consistent Lock Ordering</bdi>) و <code dir="ltr">TRY...CATCH</code> (<code dir="ltr">XACT_STATE() &lt;&gt; 0</code> + <code dir="ltr">THROW;</code>)، وسجل كل حركة في جدول <code dir="ltr">dbo.LedgerEntries</code>.</li>
+<li>اربطها بـ <bdi dir="ltr">Endpoint</bdi> <code dir="ltr">POST /api/transfers</code> في <bdi dir="ltr">ASP.NET Core</bdi> مع <strong>Idempotency Key</strong> (<code dir="ltr">UNIQUE</code> <bdi dir="ltr">constraint</bdi>) لمنع تكرار التحويل عند <bdi dir="ltr">Retry.</bdi></li>
+<li><strong>الطبقة الثالثة — <bdi dir="ltr">Concurrency Stress Test:</bdi></strong></li>
+<li>فعّل <code dir="ltr">READ_COMMITTED_SNAPSHOT ON</code> على قاعدة البيانات، وشغّل 20 <bdi dir="ltr">Request</bdi> متزامن للتحويل والقراءة معاً للتأكد من عدم وجود <bdi dir="ltr">Deadlocks</bdi> أو <bdi dir="ltr">Dirty Reads.</bdi></li>
+</ul>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

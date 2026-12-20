@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 03: Indexed Views (Materialized Views في SQL Server و `WITH SCHEMABINDING` و `NOEXPAND`)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-03-indexed-views-materialized-views-sql-server-with-schemabinding-noexpand"><bdi dir="ltr">Unit 03: Indexed Views</bdi> (<bdi dir="ltr">Materialized Views</bdi> في <bdi dir="ltr">SQL Server</bdi> و <code dir="ltr">WITH SCHEMABINDING</code> و <code dir="ltr">NOEXPAND</code>)</h1>
+<blockquote>
+<p><strong>Slides Covered:</strong> Slide 15, Slide 16, Slide 17, Slide 18, Slide 19, Slide 20<br/>
+<strong>Target Engine:</strong> Microsoft SQL Server (2016+ / 2019 / 2022 / 2025)</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>في <strong>Slide 15</strong> (<bdi dir="ltr">Section Divider</bdi>) و <strong>Slide 16</strong> (<code dir="ltr">Indexed View</code>)، السلايد عرّفت الـ <strong>Indexed View</strong> إنها <bdi dir="ltr">View</bdi> عليها <strong>Unique Clustered Index</strong>، وبمجرد إنشاء هذا الفهرس، يقوم <bdi dir="ltr">SQL Server</bdi> بـ <strong>تخزين نتيجتها فعلياً على الديسك في <code dir="ltr">data pages</code> مثل الجدول تماماً</strong> (وهي المقابل لـ <bdi dir="ltr">Materialized Views</bdi> في <bdi dir="ltr">PostgreSQL/Oracle</bdi>):</p>
+<ul>
+<li><strong>Key Points:</strong></li>
+<li>النتيجة تُحسب مرة واحدة وتُحفظ في <code dir="ltr">data pages</code> على الديسك.</li>
+<li>SQL Server <strong>يحدّثها تلقائياً</strong> عند تغير بيانات الجداول الأساسية.</li>
+<li>القراءة سريعة جداً، خصوصاً للـ <bdi dir="ltr">Joins</bdi> والـ <bdi dir="ltr">Aggregates</bdi> على الجداول الضخمة.</li>
+<li>عمليات <code dir="ltr">INSERT</code>, <code dir="ltr">UPDATE</code>, <code dir="ltr">DELETE</code> على الجداول الأساسية تصبح أبطأ قليلاً بسبب تحديث الـ <bdi dir="ltr">Indexed View.</bdi></li>
+<li><strong>القاعدة:</strong> استخدمها لما البيانات <strong>تُقرأ كثيراً (<code dir="ltr">read often</code>) وتتغير نادراً (<code dir="ltr">changed rarely</code>)</strong>.</li>
+</ul>
+<p>في <strong>Slide 17</strong> (<code dir="ltr">Indexed View — Create</code>)، السلايد قدمت خطوات إنشاء <strong><code dir="ltr">dbo.vw_DepartmentSalary</code></strong> خطوة بخطوة:</p>
+<ol>
+<li>إنشاء الـ <bdi dir="ltr">View</bdi> بـ <strong><code dir="ltr">WITH SCHEMABINDING</code></strong>:</li>
+</ol>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">CREATE</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">SCHEMABINDING</span>
+<span class="k">AS</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">DepartmentID</span><span class="p">,</span>
+<span class="w">          </span><span class="n">COUNT_BIG</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w">        </span><span class="k">AS</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="p">,</span>
+<span class="w">          </span><span class="k">SUM</span><span class="p">(</span><span class="k">ISNULL</span><span class="p">(</span><span class="n">Salary</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Employees</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">DepartmentID</span><span class="p">;</span>
+</code></pre></div>
+<ol>
+<li>إنشاء الـ <strong>Unique Clustered Index</strong> الأول عليها:</li>
+</ol>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">CREATE</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="n">CLUSTERED</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">IX_vw_DepartmentSalary</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span><span class="w"> </span><span class="p">(</span><span class="n">DepartmentID</span><span class="p">);</span>
+</code></pre></div>
+<ul>
+<li>وشرحت سبب كل جزء: <strong><code dir="ltr">SCHEMABINDING</code></strong> يقفل بنية الجدول الأساسي (ممنوع حذف أو تعديل عمود تستخدمه الـ <bdi dir="ltr">View</bdi>)؛ الاسم المزدوج <strong><code dir="ltr">dbo.Employees</code></strong> إلزامي مع <code dir="ltr">SCHEMABINDING</code>؛ <strong><code dir="ltr">COUNT_BIG(*)</code></strong> إلزامي مع <code dir="ltr">GROUP BY</code> ليحافظ <bdi dir="ltr">SQL Server</bdi> على صحة النتيجة عند الـ <code dir="ltr">INSERT</code>/<code dir="ltr">DELETE</code>؛ و <strong><code dir="ltr">ISNULL(Salary, 0)</code></strong> لتحويل <code dir="ltr">NULL</code> إلى <code dir="ltr">0</code> وجعل ناتج الـ <code dir="ltr">SUM</code> غير قابل للـ <code dir="ltr">NULL</code>.</li>
+</ul>
+<p>في <strong>Slide 18</strong> (<code dir="ltr">Indexed View — Query and Maintenance</code>)، السلايد عرضت:</p>
+<ol>
+<li>الاستعلام: <code dir="ltr">SELECT DepartmentID, EmployeeCount, TotalSalary FROM dbo.vw_DepartmentSalary WHERE DepartmentID = 1;</code> -&gt; يرجّع صف واحد (<code dir="ltr">1, 2, 47000.00</code>) بـ <strong><code dir="ltr">index seek</code></strong> مباشرة من الـ <bdi dir="ltr">Indexed View</bdi> بدل قراءة وتجميع كل صفوف <code dir="ltr">Employees</code>!</li>
+<li>الصيانة التلقائية: عند تنفيذ <code dir="ltr">INSERT INTO dbo.Employees (EmployeeID, EmployeeName, Salary, DepartmentID) VALUES (6, 'Youssef Ibrahim', 16000, 3);</code>، تتحدث <code dir="ltr">dbo.vw_DepartmentSalary</code> تلقائياً لقسم <code dir="ltr">3</code>: العدد من <code dir="ltr">1 -&gt; 2</code> والإجمالي من <code dir="ltr">20000.00 -&gt; 36000.00</code> بدون أي <bdi dir="ltr">Refresh</bdi> يدوي!</li>
+</ol>
+<p>في <strong>Slide 19</strong> (<code dir="ltr">Indexed View — Rules and Costs</code>)، السلايد لخصت <strong>القواعد الصارمة</strong>:</p>
+<ul>
+<li><strong>Required:</strong> <code dir="ltr">WITH SCHEMABINDING</code>، أسماء من جزأين (<code dir="ltr">dbo.Employees</code>)، أول <bdi dir="ltr">Index</bdi> هو <code dir="ltr">UNIQUE CLUSTERED</code>، وجود <code dir="ltr">COUNT_BIG(*)</code> عند استخدام <code dir="ltr">GROUP BY</code>، دوال حتمية فقط (<bdi dir="ltr">Deterministic</bdi> — ممنوع <strong><code dir="ltr">GETDATE()</code></strong>).</li>
+<li><strong>Not Allowed:</strong> ممنوع <strong><code dir="ltr">SELECT *</code></strong>، ممنوع <strong><code dir="ltr">OUTER JOIN</code></strong>، ممنوع <strong><code dir="ltr">UNION</code></strong> والـ <bdi dir="ltr">subqueries</bdi>، ممنوع <strong><code dir="ltr">DISTINCT</code></strong> و <strong><code dir="ltr">TOP</code></strong>، وممنوع <strong><code dir="ltr">AVG</code></strong>, <strong><code dir="ltr">MIN</code></strong>, <strong><code dir="ltr">MAX</code></strong>, <strong><code dir="ltr">COUNT</code></strong> (استخدم <code dir="ltr">COUNT_BIG</code>، ويمكن حساب <code dir="ltr">AVG</code> في الاستعلام الخارجي بقسمة <code dir="ltr">TotalSalary / EmployeeCount</code>!).</li>
+<li><strong>Good Fit vs Bad Fit:</strong> ممتازة للجداول الضخمة وتقارير المجاميع المقروءة بكثرة؛ سيئة للجداول عالية الكتابة طوال اليوم.</li>
+</ul>
+<p>في <strong>Slide 20</strong> (<code dir="ltr">Simple vs Complex vs Indexed View</code>)، السلايد قدمت جدول المقارنة الثلاثية الكامل مع النصيحة: ابدأ بـ <bdi dir="ltr">Normal View</bdi> ولا تضف <bdi dir="ltr">Index</bdi> للـ <bdi dir="ltr">View</bdi> إلا لو تقرير بطيء ومقروء بكثرة يحتاجها فعلاً.</p>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Slide Corrections</bdi> &amp; <bdi dir="ltr">Important Gaps</bdi> (تصحيحات ونواقص السلايدز — حرج جداً!):</strong>
+1. <strong>تصحيح حرج على <bdi dir="ltr">Slide 18</bdi> ("<bdi dir="ltr">Nothing changes in the SELECT</bdi>"):</strong> ده صح <strong>فقط في <bdi dir="ltr">SQL Server Enterprise Edition</bdi></strong> (و <bdi dir="ltr">Developer Edition</bdi>)! أما في <strong>SQL Server Standard / Express / Web Editions</strong>، لو كتبت <code dir="ltr">SELECT DepartmentID FROM dbo.vw_DepartmentSalary</code> <strong>بدون <code dir="ltr">WITH (NOEXPAND)</code></strong>، <bdi dir="ltr">SQL Server</bdi> هيتجاهل الـ <bdi dir="ltr">Indexed View</bdi> تماماً ويفك الاستعلام ويرجع يعمل <bdi dir="ltr">Scan</bdi> وتجميع على <code dir="ltr">dbo.Employees</code>! القاعدة الذهبية للمحترفين (حتى على <bdi dir="ltr">Enterprise Edition</bdi>!): اكتب دائماً <strong><code dir="ltr">FROM dbo.vw_DepartmentSalary WITH (NOEXPAND)</code></strong> لضمان استخدام الفهرس الفعلي واستخدام إحصائيات الـ <bdi dir="ltr">View</bdi>!
+2. <strong>شرط الـ 7 <code dir="ltr">SET</code> Options:</strong> مثل الـ <bdi dir="ltr">Filtered Indexes</bdi> تماماً، إنشاء أو تعديل جدول مرتبط بـ <bdi dir="ltr">Indexed View</bdi> يتطلب تفعيل <code dir="ltr">ANSI_NULLS ON</code>, <code dir="ltr">QUOTED_IDENTIFIER ON</code>, <code dir="ltr">ANSI_PADDING ON</code>, <code dir="ltr">ANSI_WARNINGS ON</code>, <code dir="ltr">CONCAT_NULL_YIELDS_NULL ON</code>, <code dir="ltr">ARITHABORT ON</code>, و <code dir="ltr">NUMERIC_ROUNDABORT OFF</code>!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إن عندك <strong>سوبرماركت ضخم</strong> فيه مليون فاتورة، والمدير كل 5 دقائق يسأل: "إجمالي مبيعات كل فرع كام دلوقتي؟":</p>
+<ul>
+<li><strong>Normal View:</strong> كل مرة المدير يسأل، المحاسب يروح يجمع المليون فاتورة من الصفر بالآلة الحاسبة (بطيء جداً وبيستهلك <bdi dir="ltr">CPU</bdi>!).</li>
+<li><strong>Indexed View (<code dir="ltr">dbo.vw_DepartmentSalary</code>):</strong> المحاسب علّق <strong>سبورة رقمية على الحيط (<code dir="ltr">Stored on disk</code>)</strong> مكتوب فيها سطر واحد لكل فرع (الفرع 1: 47,000؛ الفرع 2: 35,000؛ الفرع 3: 20,000).</li>
+<li>كل ما كاشير يطلع فاتورة جديدة بـ 16,000 في الفرع 3 (<code dir="ltr">INSERT</code>)، السبورة بتتحدث لحظياً لـ <strong>36,000</strong>!</li>
+<li>لما المدير يسأل عن الفرع 1، المحاسب بيبص على سطر واحد في السبورة (<strong>1 Index Seek</strong>) ويرد في أقل من 1 مللي ثانية!</li>
+<li>لكن لو السوبرماركت شغال عليه 500 كاشير بيدخلوا فواتير في نفس الثانية، كلهم هيتخانقوا على تحديث نفس سطر "الفرع 3" على السبورة (<strong>Lock Contention / Blocking</strong>)!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-complete-working-example-creating-querying-with-noexpand-and-auto-maintenance-on-sql-server-2025" style="text-align: right;">3.1 Complete Working Example (Creating, Querying with <code dir="ltr">NOEXPAND</code>, and Auto-Maintenance on SQL Server 2025)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">SET</span><span class="w"> </span><span class="n">ANSI_NULLS</span><span class="w"> </span><span class="k">ON</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">QUOTED_IDENTIFIER</span><span class="w"> </span><span class="k">ON</span><span class="p">;</span>
+<span class="k">GO</span>
+
+<span class="c1">-- 1) إنشاء الـ View بكل الشروط الصارمة (SCHEMABINDING + dbo. + COUNT_BIG + ISNULL)</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">ALTER</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">SCHEMABINDING</span>
+<span class="k">AS</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">DepartmentID</span><span class="p">,</span>
+<span class="w">    </span><span class="n">COUNT_BIG</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w">           </span><span class="k">AS</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="p">,</span>
+<span class="w">    </span><span class="k">SUM</span><span class="p">(</span><span class="k">ISNULL</span><span class="p">(</span><span class="n">Salary</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Employees</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">DepartmentID</span><span class="p">;</span>
+<span class="k">GO</span>
+
+<span class="c1">-- 2) تحويلها إلى Indexed View (تخزين النتيجة على الديسك) بـ Unique Clustered Index</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="n">CLUSTERED</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">IX_vw_DepartmentSalary</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span><span class="w"> </span><span class="p">(</span><span class="n">DepartmentID</span><span class="p">);</span>
+<span class="k">GO</span>
+
+<span class="c1">-- 3) الاستعلام الصحيح في الإنتاج: استخدم WITH (NOEXPAND) لضمان Seek في كل الـ Editions!</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">DepartmentID</span><span class="p">,</span>
+<span class="w">    </span><span class="n">EmployeeCount</span><span class="p">,</span>
+<span class="w">    </span><span class="n">TotalSalary</span><span class="p">,</span>
+<span class="w">    </span><span class="k">CAST</span><span class="p">(</span><span class="n">TotalSalary</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="nb">DECIMAL</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span><span class="mi">2</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">AvgSalary</span><span class="w"> </span><span class="c1">-- حساب AVG بأمان!</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="p">(</span><span class="n">NOEXPAND</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+
+<span class="c1">-- 4) التحقق من التحديث التلقائي عند إضافة Youssef Ibrahim (Slide 18)</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Employees</span><span class="w"> </span><span class="p">(</span><span class="n">EmployeeID</span><span class="p">,</span><span class="w"> </span><span class="n">EmployeeName</span><span class="p">,</span><span class="w"> </span><span class="n">Salary</span><span class="p">,</span><span class="w"> </span><span class="n">DepartmentID</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="s1">'Youssef Ibrahim'</span><span class="p">,</span><span class="w"> </span><span class="mi">16000</span><span class="p">.</span><span class="mi">00</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">DepartmentID</span><span class="p">,</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="p">,</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="p">(</span><span class="n">NOEXPAND</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="c1">-- EmployeeCount = 2, TotalSalary = 36000.00!</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-why-count_big-is-mathematically-required-by-the-engine" style="text-align: right;">3.2 Why <code dir="ltr">COUNT_BIG(*)</code> Is Mathematically Required by the Engine</h3>
+<p>سؤال ذكي: ليه <bdi dir="ltr">SQL Server</bdi> بيجبرك تكتب <code dir="ltr">COUNT_BIG(*)</code> مع أي <code dir="ltr">GROUP BY</code> في <bdi dir="ltr">Indexed View</bdi>؟
+تخيل إن قسم <code dir="ltr">3</code> فيه موظف واحد بس (<code dir="ltr">Omar Khaled</code>)، وإنت عملت <code dir="ltr">DELETE FROM dbo.Employees WHERE EmployeeID = 4;</code>. إزاي <bdi dir="ltr">SQL Server</bdi> يعرف إنه لازم <strong>يمسح سطر قسم <code dir="ltr">3</code> كله</strong> من الـ <bdi dir="ltr">Indexed View</bdi> بدل ما يسيبه بـ <code dir="ltr">TotalSalary = 0</code>؟
+عن طريق <code dir="ltr">COUNT_BIG(*)</code>! لما ينقص العداد من <code dir="ltr">1</code> إلى <code dir="ltr">0</code>، <bdi dir="ltr">SQL Server</bdi> يعرف فوراً إن المجموعة فضيت فيمسح الصف من الـ <bdi dir="ltr">Indexed View</bdi> بدون ما يرجع يعمل <bdi dir="ltr">Scan</bdi> لجدول <code dir="ltr">Employees</code>!</p>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>إضافة <bdi dir="ltr">Non-Clustered Indexes</bdi> فوق الـ <bdi dir="ltr">Indexed View:</bdi></strong>
+   بمجرد ما تنشئ الـ <code dir="ltr">UNIQUE CLUSTERED INDEX</code> الأول على الـ <bdi dir="ltr">View</bdi>، تقدر تضيف فوقها <strong>Non-Clustered Indexes</strong> عادية (مثلاً على <code dir="ltr">TotalSalary DESC</code>) عشان تسرّع استعلام "أعلى 5 أقسام في المرتبات"!</p>
+</li>
+<li>
+<p><strong><bdi dir="ltr">Enterprise Edition Auto-Matching</bdi> (حتى لو استعلمت من الجدول مباشرة!):</strong>
+   في <strong>SQL Server Enterprise Edition</strong>، لو كتبت <code dir="ltr">SELECT DepartmentID, SUM(ISNULL(Salary, 0)) FROM dbo.Employees GROUP BY DepartmentID;</code> (من غير ما تذكر اسم الـ <bdi dir="ltr">View</bdi> أصلاً!)، الـ <bdi dir="ltr">Query Optimizer</bdi> ذكي كفاية إنه يكتشف إن <code dir="ltr">vw_DepartmentSalary</code> عندها الإجابة جاهزة ويقرأ منها أوتوماتيك!</p>
+</li>
+<li>
+<p><strong>كارثة الـ <bdi dir="ltr">Lock Contention</bdi> على الجداول عالية الكتابة:</strong>
+   لو عندك 100 <bdi dir="ltr">Thread</bdi> بيعملوا <code dir="ltr">INSERT</code> لموظفين جدد في <code dir="ltr">DepartmentID = 1</code> في نفس الثانية، كلهم لازم ياخدوا <strong>Exclusive Lock (<code dir="ltr">X</code>)</strong> على <strong>نفس الصف الواحد (<code dir="ltr">DepartmentID = 1</code>)</strong> في <code dir="ltr">vw_DepartmentSalary</code> -&gt; ده بيعمل <strong>Serialization Bottleneck</strong> و <bdi dir="ltr">Blocking</bdi> عنيف! عشان كده الـ <bdi dir="ltr">Indexed Views</bdi> ممتازة للتقارير المقروءة بكثرة، وسيئة لجداول الـ <bdi dir="ltr">High-Concurrency OLTP Writes</bdi>!</p>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-simple-view-vs-complex-view-vs-indexed-view-slide-20-senior-depth" style="text-align: right;">5.1 Simple View vs Complex View vs Indexed View (Slide 20 + Senior Depth)</h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th>Simple View</th>
+<th>Complex View</th>
+<th>Indexed View</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>مبنية على</strong></td>
+<td>جدول واحد بدون <bdi dir="ltr">Aggregates</bdi></td>
+<td>عدة جداول (<code dir="ltr">JOIN</code>) أو <code dir="ltr">GROUP BY</code></td>
+<td>جدول أو أكثر بشروط صارمة (<code dir="ltr">SCHEMABINDING</code>)</td>
+</tr>
+<tr>
+<td><strong>تخزن البيانات على الديسك؟</strong></td>
+<td>لا</td>
+<td>لا</td>
+<td><strong>نعم (في <bdi dir="ltr">Data Pages</bdi> كجدول)</strong></td>
+</tr>
+<tr>
+<td><strong>متى تُحسب النتيجة؟</strong></td>
+<td>مع كل <code dir="ltr">SELECT</code></td>
+<td>مع كل <code dir="ltr">SELECT</code></td>
+<td><strong>عند تغير الجداول الأساسية</strong> (أوتوماتيك)</td>
+</tr>
+<tr>
+<td><strong>تعديل البيانات عبرها</strong></td>
+<td>غالباً نعم</td>
+<td>محدود أو ممنوع</td>
+<td>ليس الغرض منها</td>
+</tr>
+<tr>
+<td><strong>مساحة تخزين إضافية</strong></td>
+<td>لا يوجد</td>
+<td>لا يوجد</td>
+<td><strong>نعم</strong> (+ تكلفة كتابة على <bdi dir="ltr">Base Tables</bdi>)</td>
+</tr>
+<tr>
+<td><strong>تحتاج <code dir="ltr">WITH (NOEXPAND)</code>؟</strong></td>
+<td>لا</td>
+<td>لا</td>
+<td><strong>نعم</strong> (إجبارية في <bdi dir="ltr">Standard/Express</bdi> وموصى بها في <bdi dir="ltr">Enterprise</bdi>)</td>
+</tr>
+<tr>
+<td><strong>أفضل استخدام</strong></td>
+<td>إخفاء الأعمدة والصفوف (<bdi dir="ltr">Security</bdi>)</td>
+<td>تبسيط تقارير الـ <code dir="ltr">JOIN</code></td>
+<td>التقارير الثقيلة المقروءة بكثرة وقليلة التعديل</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> ابدأ دائماً بـ <strong>Normal View</strong> (<bdi dir="ltr">Simple</bdi> أو <bdi dir="ltr">Complex</bdi>)؛ ولا تنتقل إلى <strong>Indexed View</strong> إلا عندما يثبت قياس الأداء أن تقرير تجميع/ربط ثقيل يقرأ ملايين الصفوف بشكل متكرر والجدول قليل التحديث.</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>Indexed View (Materialized View):</strong> <bdi dir="ltr">View</bdi> تم إنشاء <code dir="ltr">UNIQUE CLUSTERED INDEX</code> عليها فتُحفظ نتائجها فعلياً في صفحات بيانات على الديسك وتُحدّث تلقائياً مع تعديل الجداول الأساسية.</li>
+<li><strong><code dir="ltr">WITH SCHEMABINDING</code>:</strong> خيار يربط الـ <bdi dir="ltr">View</bdi> ببنية الجداول الأساسية ويمنع تعديل أو حذف أي عمود أو جدول تعتمد عليه الـ <bdi dir="ltr">View.</bdi></li>
+<li><strong><code dir="ltr">WITH (NOEXPAND)</code>:</strong> <bdi dir="ltr">Table Hint</bdi> يُجبر <bdi dir="ltr">SQL Server</bdi> على قراءة البيانات المخزنة في الـ <bdi dir="ltr">Indexed View</bdi> مباشرة بدلاً من فكها والعودة للجداول الأساسية (إلزامي في <bdi dir="ltr">Standard</bdi> و <bdi dir="ltr">Express Edition</bdi>).</li>
+<li><strong>Deterministic Function:</strong> دالة تعطي دائماً نفس النتيجة عند إعطائها نفس المدخلات (على عكس <code dir="ltr">GETDATE()</code> أو <code dir="ltr">NEWID()</code> الممنوعة في <bdi dir="ltr">Indexed Views</bdi>).</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في لوحات التحكم المالية والتنفيذية (<bdi dir="ltr">Executive Dashboards</bdi>) اللي بتعرض إجمالي المبيعات اليومية لكل فرع على جدول فيه 50 مليون فاتورة (يتم تحديثه بـ <bdi dir="ltr">Batch</bdi> ليلي أو بمعدل منخفض):</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">-- قراءة فورية في أقل من 1ms بدلاً من تجميع 50 مليون صف!</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">v</span><span class="p">.</span><span class="n">DepartmentID</span><span class="p">,</span>
+<span class="w">    </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span><span class="p">,</span>
+<span class="w">    </span><span class="n">v</span><span class="p">.</span><span class="n">EmployeeCount</span><span class="p">,</span>
+<span class="w">    </span><span class="n">v</span><span class="p">.</span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="p">(</span><span class="n">NOEXPAND</span><span class="p">)</span>
+<span class="k">INNER</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Departments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentID</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">TotalSalary</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p>تخفيض زمن استجابة الـ <bdi dir="ltr">Dashboard</bdi> من 8 ثوانٍ إلى 2 مللي ثانية مع صفر كود <bdi dir="ltr">Caching</bdi> يدوي في التطبيق!</p>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-with-noexpand-sql-server-standard-express-edition"><bdi dir="ltr">Mistake 1:</bdi> نسيان <code dir="ltr">WITH (NOEXPAND)</code> على <bdi dir="ltr">SQL Server Standard / Express Edition</bdi></h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (على <bdi dir="ltr">Standard/Express</bdi> هيعمل <bdi dir="ltr">Full Scan</bdi> على <code dir="ltr">dbo.Employees</code> ويتجاهل الفهرس تماماً!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">SELECT</span><span class="w"> </span><span class="n">DepartmentID</span><span class="p">,</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="p">,</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (الصح — يضمن <code dir="ltr">Clustered Index Seek</code> على الـ <bdi dir="ltr">Indexed View</bdi> في كل الـ <bdi dir="ltr">Editions</bdi>):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">SELECT</span><span class="w"> </span><span class="n">DepartmentID</span><span class="p">,</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="p">,</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSalary</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="p">(</span><span class="n">NOEXPAND</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+<h3 id="mistake-2-count-left-join-getdate-indexed-view"><bdi dir="ltr">Mistake 2:</bdi> استخدام <code dir="ltr">COUNT(*)</code> أو <code dir="ltr">LEFT JOIN</code> أو <code dir="ltr">GETDATE()</code> جوه <bdi dir="ltr">Indexed View</bdi></h3>
+<p><strong>BAD:</strong> محاولة إنشاء <code dir="ltr">UNIQUE CLUSTERED INDEX</code> على <bdi dir="ltr">View</bdi> فيها <code dir="ltr">COUNT(*)</code> بدل <code dir="ltr">COUNT_BIG(*)</code> أو <code dir="ltr">LEFT JOIN</code> أو <code dir="ltr">AVG()</code> -&gt; يفشل فوراً بـ <bdi dir="ltr">Error</bdi> من <bdi dir="ltr">SQL Server</bdi>!
+<strong>GOOD:</strong> التزم بالقائمة المسموحة: <code dir="ltr">INNER JOIN</code> فقط، <code dir="ltr">COUNT_BIG(*)</code>، <code dir="ltr">SUM(ISNULL(Col, 0))</code>، و <code dir="ltr">WITH SCHEMABINDING</code> مع أسماء من جزأين (<code dir="ltr">dbo.Table</code>).</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>استخدم <code dir="ltr">WITH (NOEXPAND)</code> دائماً</strong> عند الاستعلام من أي <bdi dir="ltr">Indexed View</bdi> (حتى في <bdi dir="ltr">Enterprise Edition</bdi> للاستفادة من إحصائيات الـ <bdi dir="ltr">View</bdi> نفسها).</li>
+<li><strong>احسب <code dir="ltr">AVG</code> في الاستعلام الخارجي</strong> عبر <code dir="ltr">TotalSalary / EmployeeCount</code> لأن <code dir="ltr">AVG()</code> ممنوعة داخل الـ <bdi dir="ltr">Indexed View.</bdi></li>
+<li><strong>لا تضع <bdi dir="ltr">Indexed View</bdi> على جدول عالي التزامن في الكتابة (<bdi dir="ltr">High-Concurrency OLTP</bdi>)</strong> لتجنب الـ <bdi dir="ltr">Lock Contention</bdi> على صفوف الـ <code dir="ltr">GROUP BY</code>.</li>
+<li><strong>اختبر تأثير الكتابة (<code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>/<code dir="ltr">DELETE</code>)</strong> بقياس الـ <bdi dir="ltr">Logical Reads</bdi> قبل وبعد إنشاء الـ <bdi dir="ltr">Indexed View.</bdi></li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li><strong>Why <code dir="ltr">COALESCE</code> Fails Where <code dir="ltr">ISNULL</code> Succeeds in Indexed Views:</strong> في <bdi dir="ltr">SQL Server</bdi>، دالة <code dir="ltr">ISNULL(Salary, 0)</code> بتُعتبر <code dir="ltr">NOT NULL</code> في <bdi dir="ltr">Metadata</bdi> الـ <bdi dir="ltr">View</bdi> لو القيمة الثانية غير فارغة، بينما <code dir="ltr">COALESCE(Salary, 0)</code> بيتم تحويلها داخلياً لـ <code dir="ltr">CASE WHEN</code> فتُعتبر <bdi dir="ltr">Nullable</bdi> أحياناً وممكن تمنع إنشاء الـ <bdi dir="ltr">Unique Clustered Index</bdi>! عشان كده <code dir="ltr">ISNULL(Salary, 0)</code> في <bdi dir="ltr">Slide 17</bdi> كانت اختياراً هندسياً دقيقاً.</li>
+<li><strong>Indexed View vs Columnstore Index (SQL Server 2016+):</strong> في التقارير التحليلية الحديثة على عشرات الملايين من الصفوف التي تحتاج <code dir="ltr">LEFT JOIN</code>, <code dir="ltr">DISTINCT</code>, <code dir="ltr">MAX</code>, <code dir="ltr">AVG</code> (وكلها ممنوعة في <bdi dir="ltr">Indexed Views</bdi>!)، غالباً بيكون <strong>Nonclustered Columnstore Index (NCCI)</strong> أفضل وأمرن بكتير من <bdi dir="ltr">Indexed View</bdi>!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-indexed-view-4-sql-server"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): إيه هي الـ <bdi dir="ltr">Indexed View</bdi>، وإيه أهم 4 شروط لإنشائها في <bdi dir="ltr">SQL Server</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+الـ <strong>Indexed View</strong> هي <bdi dir="ltr">View</bdi> تم إنشاء <strong><code dir="ltr">UNIQUE CLUSTERED INDEX</code></strong> عليها فتُخزن نتائجها فعلياً على الديسك وتُحدّث تلقائياً مع تغير الجداول الأساسية. أهم 4 شروط لإنشائها:</p>
+<ol>
+<li>تعريفها بـ <strong><code dir="ltr">WITH SCHEMABINDING</code></strong>.</li>
+<li>كتابة أسماء الجداول بجزأين (<strong><code dir="ltr">dbo.Employees</code></strong>).</li>
+<li>أول فهرس عليها يجب أن يكون <strong><code dir="ltr">UNIQUE CLUSTERED INDEX</code></strong>.</li>
+<li>
+<p>وجود <strong><code dir="ltr">COUNT_BIG(*)</code></strong> عند استخدام <code dir="ltr">GROUP BY</code>، مع استخدام دوال <bdi dir="ltr">Deterministic</bdi> فقط (ممنوع <code dir="ltr">GETDATE()</code>, <code dir="ltr">SELECT *</code>, <code dir="ltr">OUTER JOIN</code>, <code dir="ltr">DISTINCT</code>, <code dir="ltr">TOP</code>, <code dir="ltr">AVG</code>).</p>
+</li>
+<li>
+<p><strong>Follow-up:</strong> ليه ممنوع <code dir="ltr">AVG()</code> جوه الـ <bdi dir="ltr">Indexed View</bdi>، وإزاي تحسب المتوسط؟ (الإجابة: لأن <bdi dir="ltr">SQL Server</bdi> لا يستطيع تحديث المتوسط تدريجياً مع كل <code dir="ltr">INSERT</code>/<code dir="ltr">DELETE</code> بدون الاحتفاظ بالمجموع والعدد؛ بنخزن <code dir="ltr">SUM</code> و <code dir="ltr">COUNT_BIG(*)</code> ونحسب <code dir="ltr">Total / Count</code> في الاستعلام الخارجي).</p>
+</li>
+<li><strong>Red Flag Answer:</strong> "نقدر نعمل <bdi dir="ltr">Nonclustered Index</bdi> على أي <bdi dir="ltr">View</bdi> عادية مباشرة."</li>
+</ol>
+<h3 id="q2-mid-indexed-view-100-sql-server-standard-edition-execution-plan-scan-employees"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): لماذا أنشأت <bdi dir="ltr">Indexed View</bdi> سليمة 100% على <bdi dir="ltr">SQL Server Standard Edition</bdi>، لكن الـ <bdi dir="ltr">Execution Plan</bdi> ما زال يعمل <bdi dir="ltr">Scan</bdi> على جدول <code dir="ltr">Employees</code>؟</h3>
+<p><strong>Model Answer:</strong>
+لأن التطابق التلقائي للـ <bdi dir="ltr">Indexed Views</bdi> (<bdi dir="ltr">Automatic Indexed View Matching</bdi>) ميزة حصرية لـ <strong>Enterprise Edition</strong> فقط! في <strong><bdi dir="ltr">Standard</bdi> و <bdi dir="ltr">Express</bdi> و <bdi dir="ltr">Web Editions</bdi></strong>، الـ <bdi dir="ltr">Query Optimizer</bdi> يفك الـ <bdi dir="ltr">View</bdi> ويرجع للجداول الأساسية إلا لو أضفت <bdi dir="ltr">Hint</bdi> <strong><code dir="ltr">WITH (NOEXPAND)</code></strong> صراحة (<code dir="ltr">FROM dbo.vw_DepartmentSalary WITH (NOEXPAND)</code>).</p>
+<ul>
+<li><strong>Follow-up:</strong> هل استخدام <code dir="ltr">WITH (NOEXPAND)</code> مفيد حتى في <bdi dir="ltr">Enterprise Edition</bdi>؟ (الإجابة: نعم! لأنه يجبر الـ <bdi dir="ltr">Optimizer</bdi> على استخدام إحصائيات الـ <bdi dir="ltr">Indexed View</bdi> مباشرة ويوفر وقت الـ <bdi dir="ltr">Compilation</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "أكيد الـ <bdi dir="ltr">Indexed View</bdi> محتاجة <code dir="ltr">REBUILD</code> أو <code dir="ltr">REFRESH</code> يدوي."</li>
+</ul>
+<h3 id="q3-senior-indexed-view-blocking"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): متى تتحول الـ <bdi dir="ltr">Indexed View</bdi> من ميزة أداء إلى كارثة <bdi dir="ltr">Blocking</bdi> في بيئة الإنتاج؟</h3>
+<p><strong>Model Answer:</strong>
+عندما تُبنى بـ <code dir="ltr">GROUP BY</code> على عمود قليل القيم (مثل <code dir="ltr">DepartmentID</code> أو <code dir="ltr">BranchID</code>) فوق جدول عالي الكتابة (<bdi dir="ltr">High-Concurrency OLTP</bdi> <code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>). كل <bdi dir="ltr">Transactions</bdi> متزامنة تضيف صفوفاً لنفس القسم ستتنافس على أخذ <strong>Exclusive Lock (<code dir="ltr">X</code>)</strong> على <strong>نفس الصف الواحد</strong> في الـ <bdi dir="ltr">Indexed View</bdi>، مما يحول الكتابة المتوازية إلى طابور متسلسل (<bdi dir="ltr">Serialization Bottleneck</bdi>) ويزيد الـ <bdi dir="ltr">Deadlocks</bdi>! الحل في هذه الحالة هو عدم استخدام <bdi dir="ltr">Indexed View</bdi> واللجوء إلى <bdi dir="ltr">Columnstore Index</bdi> أو <bdi dir="ltr">Batch Summary Table</bdi> أو <bdi dir="ltr">Read Replica.</bdi></p>
+<ul>
+<li><strong>Follow-up:</strong> لماذا يشترط <bdi dir="ltr">SQL Server</bdi> وجود <code dir="ltr">COUNT_BIG(*)</code> تحديداً مع <code dir="ltr">GROUP BY</code> في <bdi dir="ltr">Indexed View</bdi>؟ (الإجابة: ليعرف المحرك لحظة وصول عدد صفوف المجموعة إلى <code dir="ltr">0</code> بعد <code dir="ltr">DELETE</code> فيحذف الصف من الـ <bdi dir="ltr">Indexed View</bdi> تلقائياً).</li>
+<li><strong>Red Flag Answer:</strong> "الـ <bdi dir="ltr">Indexed View</bdi> دايماً أسرع ومفيش منها أي ضرر غير شوية مساحة على الديسك."</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة / الأمر المختصر</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>الخطوة 1 (تعريف الـ <bdi dir="ltr">View</bdi>)</strong></td>
+<td><code dir="ltr">CREATE VIEW dbo.vw_Name WITH SCHEMABINDING AS SELECT Col, COUNT_BIG(*) AS Cnt, SUM(ISNULL(Val, 0)) AS Tot FROM dbo.Table GROUP BY Col;</code></td>
+</tr>
+<tr>
+<td><strong>الخطوة 2 (المادية على الديسك)</strong></td>
+<td><code dir="ltr">CREATE UNIQUE CLUSTERED INDEX IX_vw_Name ON dbo.vw_Name (Col);</code></td>
+</tr>
+<tr>
+<td><strong>الاستعلام الآمن (كل الـ <bdi dir="ltr">Editions</bdi>)</strong></td>
+<td><code dir="ltr">SELECT Col, Cnt, Tot FROM dbo.vw_Name WITH (NOEXPAND);</code></td>
+</tr>
+<tr>
+<td><strong>ممنوع داخل <bdi dir="ltr">Indexed View</bdi></strong></td>
+<td><code dir="ltr">SELECT *</code>, <code dir="ltr">OUTER JOIN</code>, <code dir="ltr">UNION</code>, Subqueries, <code dir="ltr">DISTINCT</code>, <code dir="ltr">TOP</code>, <code dir="ltr">AVG</code>/<code dir="ltr">MIN</code>/<code dir="ltr">MAX</code>/<code dir="ltr">COUNT</code>, <code dir="ltr">GETDATE()</code></td>
+</tr>
+<tr>
+<td><strong>التحديث</strong></td>
+<td>تلقائي مع كل <code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>/<code dir="ltr">DELETE</code> (يبطّئ الكتابة ويزود الـ <bdi dir="ltr">Locks</bdi>)</td>
+</tr>
+<tr>
+<td><strong>الاستخدام المثالي</strong></td>
+<td>تقارير ثقيلة مقروءة بكثرة فوق جداول قليلة التغيير</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

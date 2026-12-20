@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 04: TCL — Transactions, `COMMIT`, `ROLLBACK` &amp; Savepoints (لغة التحكم في المعاملات)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-04-tcl-transactions-commit-rollback-savepoints">Unit 04: TCL — Transactions, <code dir="ltr">COMMIT</code>, <code dir="ltr">ROLLBACK</code> &amp; <bdi dir="ltr">Savepoints</bdi> (لغة التحكم في المعاملات)</h1>
+<blockquote>
+<p><strong>Slides Covered:</strong> Slide 21, Slide 22, Slide 23, Slide 24, Slide 25<br/>
+<strong>Target Engine:</strong> Microsoft SQL Server (2016+ / 2019 / 2022 / 2025)</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>في <strong>Slide 21</strong> (<bdi dir="ltr">Section Divider</bdi>) و <strong>Slide 22</strong> (<code dir="ltr">TCL — Transactions</code>)، السلايد عرّفت الـ <strong>Transaction</strong> إنها مجموعة من أوامر <bdi dir="ltr">SQL</bdi> بتشتغل كـ <strong>وحدة واحدة (<code dir="ltr">one unit</code>)</strong>: يا إما <strong>كلها تنجح معاً</strong>، يا إما <strong>ولا واحدة فيها تتطبق</strong>. ولغة التحكم فيها اسمها <strong>TCL (Transaction Control Language)</strong> وتضم 4 أوامر رئيسية:</p>
+<ol>
+<li><strong><code dir="ltr">BEGIN TRANSACTION</code></strong> (أو اختصارها <code dir="ltr">BEGIN TRAN</code>): يبدأ <bdi dir="ltr">Transaction</bdi> جديدة.</li>
+<li><strong><code dir="ltr">COMMIT</code></strong> (أو <code dir="ltr">COMMIT TRAN</code>): يحفظ كل التغييرات بشكل دائم (<strong>permanent</strong>).</li>
+<li><strong><code dir="ltr">ROLLBACK</code></strong> (أو <code dir="ltr">ROLLBACK TRAN</code>): يلغي كل التغييرات منذ بداية الـ <bdi dir="ltr">Transaction.</bdi></li>
+<li><strong><code dir="ltr">SAVE TRANSACTION</code></strong> (<code dir="ltr">Savepoint</code>): يضع نقطة حفظ داخل الـ <bdi dir="ltr">Transaction</bdi> تقدر ترجع لها لاحقاً بدون إلغاء الـ <bdi dir="ltr">Transaction</bdi> كلها.</li>
+</ol>
+<p>في <strong>Slide 23</strong> (<code dir="ltr">BEGIN TRANSACTION and COMMIT</code>)، السلايد طبقت مثال التحويل البنكي الشهير على جدول <strong><code dir="ltr">Accounts</code></strong> (<code dir="ltr">1: Ali Hassan 1000.00</code>، <code dir="ltr">2: Sara Ahmed 500.00</code>): خصم <code dir="ltr">200</code> من علي وإضافة <code dir="ltr">200</code> لسارة ثم <code dir="ltr">COMMIT;</code> -&gt; بعد الـ <code dir="ltr">COMMIT</code> يصبح رصيد علي <strong><code dir="ltr">800.00</code></strong> ورصيد سارة <strong><code dir="ltr">700.00</code></strong>، والمجموع الإجمالي يظل <strong><code dir="ltr">1500.00</code></strong>. وبعد الـ <code dir="ltr">COMMIT</code> تصبح التغييرات دائمة (<code dir="ltr">permanent</code>) ولا يمكن عمل <code dir="ltr">ROLLBACK</code> لها.</p>
+<p>في <strong>Slide 24</strong> (<code dir="ltr">ROLLBACK</code>)، السلايد طبقت سيناريو حذف صف بالخطأ داخل <bdi dir="ltr">Transaction:</bdi>
+<code dir="ltr">BEGIN TRANSACTION; DELETE FROM Accounts WHERE AccountID = 2; SELECT * FROM Accounts; -- 1 row</code>
+ثم <code dir="ltr">ROLLBACK; SELECT * FROM Accounts; -- 2 rows again</code> -&gt; عاد صف <bdi dir="ltr">Sara Ahmed</bdi> ولم يتغير شيء في قاعدة البيانات.</p>
+<p>في <strong>Slide 25</strong> (<code dir="ltr">SAVE TRANSACTION (Savepoint)</code>)، السلايد وضحت كيف نحتفظ بالخطوة الأولى ونلغي الخطوة التانية فقط:</p>
+<ol>
+<li><code dir="ltr">BEGIN TRANSACTION;</code></li>
+<li><code dir="ltr">INSERT INTO Accounts (AccountID, OwnerName, Balance) VALUES (3, 'Mona Ali', 300);</code></li>
+<li><code dir="ltr">SAVE TRANSACTION AfterInsert;</code> (وضع <strong>savepoint</strong>).</li>
+<li><code dir="ltr">UPDATE Accounts SET Balance = 0 WHERE AccountID = 1;</code></li>
+<li><code dir="ltr">ROLLBACK TRANSACTION AfterInsert;</code> (يرجع لحد الـ <bdi dir="ltr">Savepoint</bdi> فقط — يلغي الـ <code dir="ltr">UPDATE</code> ويبقي على <code dir="ltr">Mona Ali</code>!).</li>
+<li><code dir="ltr">COMMIT;</code> (مهم جداً: الـ <bdi dir="ltr">Transaction</bdi> لسه مفتوحة بعد الرجوع للـ <bdi dir="ltr">Savepoint</bdi>، فلازم تقفلها بـ <code dir="ltr">COMMIT;</code>!).</li>
+</ol>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Slide Corrections</bdi> &amp; <bdi dir="ltr">Important Gaps</bdi> (تصحيحات ونواقص السلايدز):</strong>
+1. <strong>أسطورة الـ <bdi dir="ltr">Nested Transactions</bdi> في <bdi dir="ltr">SQL Server</bdi>!</strong> كتير من المطورين بيفتكروا إن لو كتبت <code dir="ltr">BEGIN TRAN</code> جوه <code dir="ltr">BEGIN TRAN</code>، فأمر <code dir="ltr">COMMIT</code> الداخلي بيحفظ التغييرات! <strong>ده غلط تماماً في <bdi dir="ltr">SQL Server</bdi>!</strong> كل <code dir="ltr">BEGIN TRAN</code> بس بيزوّد عداد <code dir="ltr">@@TRANCOUNT</code> بمقدار <code dir="ltr">+1</code>، وكل <code dir="ltr">COMMIT</code> بينقّصه <code dir="ltr">-1</code> — الحفظ الفعلي على الديسك ما بيحصلش إلا لما <code dir="ltr">@@TRANCOUNT</code> يوصل من <code dir="ltr">1</code> لـ <strong><code dir="ltr">0</code></strong>! أما <code dir="ltr">ROLLBACK</code> (بدون اسم <bdi dir="ltr">Savepoint</bdi>) فبيلغي <strong>كل المستويات فوراً</strong> ويرجّع <code dir="ltr">@@TRANCOUNT</code> إلى <strong><code dir="ltr">0</code></strong>!
+2. <strong>الـ <bdi dir="ltr">DDL</bdi> جوه <bdi dir="ltr">Transactions</bdi> في <bdi dir="ltr">SQL Server</bdi> (ميزة نادرة!):</strong> على عكس <bdi dir="ltr">MySQL</bdi> و <bdi dir="ltr">Oracle</bdi> اللي بيعملوا <bdi dir="ltr">Implicit Commit</bdi> مع أوامر <code dir="ltr">CREATE TABLE</code>/<code dir="ltr">ALTER TABLE</code>، في <strong>SQL Server</strong> حتى أوامر الـ <bdi dir="ltr">DDL</bdi> (<code dir="ltr">CREATE TABLE</code>, <code dir="ltr">DROP TABLE</code>, <code dir="ltr">ALTER TABLE</code>, <code dir="ltr">TRUNCATE TABLE</code>) قابلة للـ <strong><code dir="ltr">ROLLBACK</code></strong> بالكامل داخل <bdi dir="ltr">Transaction</bdi>!
+3. <strong>ترك <bdi dir="ltr">Transaction</bdi> مفتوحة في <bdi dir="ltr">SSMS</bdi> (<bdi dir="ltr">Orphaned Lock Disaster</bdi>):</strong> لو كتبت <code dir="ltr">BEGIN TRAN</code> و <code dir="ltr">UPDATE dbo.Accounts SET Balance = 0</code> في <bdi dir="ltr">SSMS</bdi> ونسيت تعمل <code dir="ltr">COMMIT</code> أو <code dir="ltr">ROLLBACK</code> وسبت التاب مفتوح ورحت تتغدى، <strong>إنت قفلت الصفوف بـ <bdi dir="ltr">Exclusive Locks</bdi> على كل المستخدمين في الشركة!</strong></p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك بتعدّل مستند مهم في برنامج <bdi dir="ltr">Word:</bdi></p>
+<ul>
+<li><strong><code dir="ltr">BEGIN TRANSACTION</code>:</strong> فتحت نسخة عمل مؤقتة (مسودة) وبدأت تعدل. محدش تاني شايف تعديلاتك لسه.</li>
+<li><strong><code dir="ltr">SAVE TRANSACTION AfterInsert</code>:</strong> عملت <strong>Checkpoint</strong> في نص الشغل ("لحد هنا شغلي زي الفل، لو بوظت حاجة بعد كده ارجع للنقطة دي بس").</li>
+<li><strong><code dir="ltr">ROLLBACK TRANSACTION AfterInsert</code>:</strong> دست <code dir="ltr">Ctrl + Z</code> لحد نقطة الـ <bdi dir="ltr">Checkpoint</bdi> بس! الشغل اللي قبلها لسه موجود، لكنك لسه ما عملتش <bdi dir="ltr">Save</bdi> للملف كله!</li>
+<li><strong><code dir="ltr">COMMIT</code>:</strong> دست <code dir="ltr">Ctrl + S</code> — التعديلات اتحفظت نهائياً على الهارد ديسك ومعدش ينفع تلغيها بـ <code dir="ltr">ROLLBACK</code>.</li>
+<li><strong><code dir="ltr">ROLLBACK</code> (الكامل):</strong> قفلت الملف من غير حفظ ("<bdi dir="ltr">Don</bdi>'<bdi dir="ltr">t Save</bdi>") — كل حاجة رجعت زي ما كانت قبل ما تفتحه!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-complete-working-examples-commit-rollback-savepoint-verified-on-sql-server-2025" style="text-align: right;">3.1 Complete Working Examples (COMMIT, ROLLBACK &amp; Savepoint Verified on SQL Server 2025)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">-- 1) التحويل البنكي بـ BEGIN TRANSACTION + COMMIT (Slide 23)</span>
+<span class="k">BEGIN</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">200</span><span class="p">.</span><span class="mi">00</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">AccountID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">200</span><span class="p">.</span><span class="mi">00</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">AccountID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="c1">-- النتيجة: Ali = 800.00, Sara = 700.00, Total = 1500.00</span>
+
+<span class="c1">-- 2) تجربة الحذف بالخطأ والتراجع بـ ROLLBACK (Slide 24)</span>
+<span class="k">BEGIN</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="w">    </span><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">AccountID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">-- داخل الـ Transaction يوجد صف واحد فقط</span>
+<span class="k">ROLLBACK</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="c1">-- بعد ROLLBACK عاد الصفّان (Ali = 800.00, Sara = 700.00)</span>
+
+<span class="c1">-- 3) نقطة الحفظ SAVE TRANSACTION + ROLLBACK TO SAVEPOINT + COMMIT (Slide 25)</span>
+<span class="k">BEGIN</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="w">    </span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="p">(</span><span class="n">AccountID</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerName</span><span class="p">,</span><span class="w"> </span><span class="n">Balance</span><span class="p">)</span>
+<span class="w">    </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="s1">'Mona Ali'</span><span class="p">,</span><span class="w"> </span><span class="mi">300</span><span class="p">.</span><span class="mi">00</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">SAVE</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="n">AfterInsert</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">00</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">AccountID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">-- التراجع حتى نقطة الحفظ فقط (إلغاء الـ UPDATE وإبقاء Mona Ali)</span>
+<span class="w">    </span><span class="k">ROLLBACK</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="n">AfterInsert</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">-- @@TRANCOUNT لا يزال 1! يجب تنفيذ COMMIT لإغلاق وحفظ الـ Transaction</span>
+<span class="k">COMMIT</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">AccountID</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerName</span><span class="p">,</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">AccountID</span><span class="p">;</span>
+<span class="c1">-- النتيجة: 1: Ali (800.00), 2: Sara (700.00), 3: Mona Ali (300.00)</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-transaction-modes-in-sql-server-autocommit-vs-implicit-vs-explicit" style="text-align: right;">3.2 Transaction Modes in SQL Server (Autocommit vs Implicit vs Explicit)</h3>
+<ol>
+<li><strong><bdi dir="ltr">Autocommit</bdi> (الافتراضي في <bdi dir="ltr">SQL Server</bdi>):</strong> كل جملة <bdi dir="ltr">T-SQL</bdi> مفردة (<code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>/<code dir="ltr">DELETE</code>) بتعتبر <bdi dir="ltr">Transaction</bdi> مستقلة بتعمل <code dir="ltr">COMMIT</code> تلقائياً لو نجحت أو <code dir="ltr">ROLLBACK</code> لو فشلت.</li>
+<li><strong>Explicit Transactions:</strong> بتبدأها بنفسك صراحة بـ <code dir="ltr">BEGIN TRANSACTION</code> وتقفلها بـ <code dir="ltr">COMMIT</code> أو <code dir="ltr">ROLLBACK</code> (الأكثر استخداماً ووضوحاً).</li>
+<li><strong>Implicit Transactions (<code dir="ltr">SET IMPLICIT_TRANSACTIONS ON</code>):</strong> مثل سلوك <bdi dir="ltr">Oracle</bdi> — أي جملة <bdi dir="ltr">DML/DDL</bdi> تفتح <bdi dir="ltr">Transaction</bdi> تلقائياً وتنتظر منك <code dir="ltr">COMMIT</code> أو <code dir="ltr">ROLLBACK</code> (نادر في <bdi dir="ltr">SQL Server</bdi> وغالباً يسبب <bdi dir="ltr">Open Transactions</bdi> بالخطأ لو المطور متعود على <bdi dir="ltr">Autocommit</bdi>).</li>
+</ol>
+<h3 dir="ltr" id="33-trancount-behavior-with-nested-transactions-savepoints" style="text-align: right;">3.3 <code dir="ltr">@@TRANCOUNT</code> Behavior with Nested Transactions &amp; Savepoints</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">TRANCOUNT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Step0_Before</span><span class="p">;</span><span class="w">          </span><span class="c1">-- 0</span>
+<span class="k">BEGIN</span><span class="w"> </span><span class="n">TRAN</span><span class="p">;</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">TRANCOUNT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Step1_OuterBegin</span><span class="p">;</span><span class="w">  </span><span class="c1">-- 1</span>
+<span class="w">    </span><span class="n">SAVE</span><span class="w"> </span><span class="n">TRAN</span><span class="w"> </span><span class="n">SP1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">TRANCOUNT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Step2_AfterSave</span><span class="p">;</span><span class="w">   </span><span class="c1">-- 1 (Savepoint لا يغير @@TRANCOUNT!)</span>
+<span class="w">    </span><span class="k">BEGIN</span><span class="w"> </span><span class="n">TRAN</span><span class="p">;</span>
+<span class="w">        </span><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">TRANCOUNT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Step3_Inner</span><span class="p">;</span><span class="w">   </span><span class="c1">-- 2</span>
+<span class="w">    </span><span class="k">COMMIT</span><span class="w"> </span><span class="n">TRAN</span><span class="p">;</span><span class="w">                             </span><span class="c1">-- ينقص العداد إلى 1 فقط (لم يُحفظ على الديسك بعد!)</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">TRANCOUNT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Step4_AfterInnerCommit</span><span class="p">;</span><span class="w"> </span><span class="c1">-- 1</span>
+<span class="w">    </span><span class="k">ROLLBACK</span><span class="w"> </span><span class="n">TRAN</span><span class="w"> </span><span class="n">SP1</span><span class="p">;</span><span class="w">                       </span><span class="c1">-- يرجع للـ Savepoint ويبقي @@TRANCOUNT = 1</span>
+<span class="k">COMMIT</span><span class="w"> </span><span class="n">TRAN</span><span class="p">;</span><span class="w">                                 </span><span class="c1">-- الآن فقط يُحفظ فعلياً على الديسك (@@TRANCOUNT = 0)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">TRANCOUNT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">Step5_Final</span><span class="p">;</span><span class="w">           </span><span class="c1">-- 0</span>
+</code></pre></div>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>التحقق من الجلسات التي تركت <bdi dir="ltr">Transactions</bdi> مفتوحة في <bdi dir="ltr">Production:</bdi></strong>
+   لو السيستم وقف فجأة وفيه <bdi dir="ltr">Blocking</bdi>، الأمر الذهبي للـ <bdi dir="ltr">DBA</bdi> هو <strong><code dir="ltr">DBCC OPENTRAN</code></strong> أو الاستعلام من <code dir="ltr">sys.dm_tran_active_transactions</code> و <code dir="ltr">sys.dm_exec_sessions</code> لمعرفة أي <bdi dir="ltr">Session</bdi> فاتحة <bdi dir="ltr">Transaction</bdi> بقالها وقت طويل!</p>
+</li>
+<li>
+<p><strong>لماذا <code dir="ltr">ROLLBACK TRAN SavepointName</code> لا يحرر الـ <bdi dir="ltr">Locks</bdi>!</strong>
+   معلومة <bdi dir="ltr">Senior</bdi> دقيقة: لما تعمل <code dir="ltr">ROLLBACK TRANSACTION AfterInsert;</code>, البيانات بترجع لحالتها عند نقطة الحفظ، <strong>لكن الـ <bdi dir="ltr">Locks</bdi> اللي اتاخدت على الصفوف تظل ممسوكة</strong> لحد ما الـ <bdi dir="ltr">Transaction</bdi> كلها تعمل <code dir="ltr">COMMIT</code> أو <code dir="ltr">ROLLBACK</code> كامل!</p>
+</li>
+<li>
+<p><strong>Table Variables (<code dir="ltr">@Temp</code>) لا تتأثر بالـ <code dir="ltr">ROLLBACK</code>!</strong>
+   على عكس الجداول العادية والـ <code dir="ltr">#TempTables</code>، الـ <strong>Table Variables (<code dir="ltr">DECLARE @Log TABLE (Msg NVARCHAR(200))</code>)</strong> لا يتم التراجع عن بياناتها عند عمل <code dir="ltr">ROLLBACK TRANSACTION</code>! ودي حيلة ذكية جداً بيستخدمها الـ <bdi dir="ltr">Seniors</bdi> لحفظ بيانات <bdi dir="ltr">Debug</bdi> أو <bdi dir="ltr">Audit</bdi> مؤقتة أثناء الـ <code dir="ltr">ROLLBACK</code> ثم إدراجها في جدول دائم بعد الـ <code dir="ltr">ROLLBACK</code>.</p>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-full-rollback-vs-rollback-transaction-savepointname" style="text-align: right;">5.1 Full <code dir="ltr">ROLLBACK</code> vs <code dir="ltr">ROLLBACK TRANSACTION SavepointName</code></h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th><code dir="ltr">ROLLBACK</code> (كامل)</th>
+<th><code dir="ltr">ROLLBACK TRANSACTION SavepointName</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>التأثير على التغييرات</strong></td>
+<td>يلغي <strong>كل التغييرات</strong> منذ أول <code dir="ltr">BEGIN TRANSACTION</code></td>
+<td>يلغي التغييرات <strong>بعد الـ <bdi dir="ltr">Savepoint</bdi> فقط</strong></td>
+</tr>
+<tr>
+<td><strong>التأثير على <code dir="ltr">@@TRANCOUNT</code></strong></td>
+<td>يصفّر <code dir="ltr">@@TRANCOUNT</code> إلى <strong><code dir="ltr">0</code></strong> فوراً (حتى لو <bdi dir="ltr">Nested</bdi>)</td>
+<td><strong>لا يغير <code dir="ltr">@@TRANCOUNT</code></strong> (الـ <bdi dir="ltr">Transaction</bdi> تبقى مفتوحة)</td>
+</tr>
+<tr>
+<td><strong>الحاجة لـ <code dir="ltr">COMMIT</code> لاحقاً</strong></td>
+<td>لا (الـ <bdi dir="ltr">Transaction</bdi> انتهت)</td>
+<td><strong>نعم</strong> (يجب إغلاقها بـ <code dir="ltr">COMMIT</code> أو <code dir="ltr">ROLLBACK</code> كامل)</td>
+</tr>
+<tr>
+<td><strong>تحرير الـ <bdi dir="ltr">Locks</bdi></strong></td>
+<td>يحرر كل الـ <bdi dir="ltr">Locks</bdi> فوراً</td>
+<td>يبقي على الـ <bdi dir="ltr">Locks</bdi> حتى الـ <code dir="ltr">COMMIT</code> النهائي</td>
+</tr>
+<tr>
+<td><strong>مع <code dir="ltr">XACT_STATE() = -1</code> (Doomed)</strong></td>
+<td>مسموح ومطلوب</td>
+<td><strong>ممنوع!</strong> (لا يمكن الرجوع لـ <bdi dir="ltr">Savepoint</bdi> في <bdi dir="ltr">Doomed Transaction</bdi>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> استخدم <strong>Full <code dir="ltr">ROLLBACK</code></strong> عند أي خطأ قاتل في الـ <bdi dir="ltr">Transaction</bdi>؛ واستخدم <strong><code dir="ltr">SAVE TRANSACTION</code> + <code dir="ltr">ROLLBACK TO Savepoint</code></strong> فقط لعمليات الاسترداد الجزئي داخل <bdi dir="ltr">Stored Procedures</bdi> المتداخلة عندما تكون الـ <bdi dir="ltr">Transaction</bdi> لا تزال صالحة (<code dir="ltr">XACT_STATE() = 1</code>).</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>TCL (Transaction Control Language):</strong> مجموعة أوامر <bdi dir="ltr">SQL</bdi> المسؤولة عن التحكم في الـ <bdi dir="ltr">Transactions</bdi> (<code dir="ltr">BEGIN TRANSACTION</code>, <code dir="ltr">COMMIT</code>, <code dir="ltr">ROLLBACK</code>, <code dir="ltr">SAVE TRANSACTION</code>).</li>
+<li><strong>Transaction:</strong> وحدة عمل منطقية تضم جملة <bdi dir="ltr">SQL</bdi> أو أكثر تُنفذ جميعها بنجاح (<code dir="ltr">COMMIT</code>) أو تُلغى جميعها (<code dir="ltr">ROLLBACK</code>).</li>
+<li><strong>Savepoint (<code dir="ltr">SAVE TRANSACTION</code>):</strong> علامة مرجعية داخل <bdi dir="ltr">Transaction</bdi> مفتوحة تسمح بالتراجع الجزئي عن الخطوات اللاحقة لها دون إلغاء الخطوات السابقة.</li>
+<li><strong><code dir="ltr">@@TRANCOUNT</code>:</strong> دالة نظامية ترجع عدد أوامر <code dir="ltr">BEGIN TRANSACTION</code> المفتوحة حالياً في الـ <bdi dir="ltr">Session.</bdi></li>
+<li><strong>Autocommit Mode:</strong> الوضع الافتراضي في <bdi dir="ltr">SQL Server</bdi> حيث تُعامل كل جملة منفردة كـ <bdi dir="ltr">Transaction</bdi> مستقلة.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في تطبيقات <strong>ASP.NET Core</strong>، عندما تحتاج تنفيذ عدة أوامر داخل <bdi dir="ltr">Transaction</bdi> واحدة مع ضمان تحرير الـ <bdi dir="ltr">Locks</bdi> فوراً (أقصر مدة ممكنة للـ <bdi dir="ltr">Transaction</bdi>)، نستخدم <code dir="ltr">BeginTransactionAsync()</code> مع <code dir="ltr">await using</code> (لو حصل <bdi dir="ltr">Exception</bdi> قبل <code dir="ltr">CommitAsync</code>، الـ <code dir="ltr">DisposeAsync</code> بيعمل <code dir="ltr">RollbackAsync</code> تلقائياً!):</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">using</span><span class="w"> </span><span class="nn">System.Data</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.Data.SqlClient</span><span class="p">;</span>
+
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">BankTransferService</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">connectionString</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">TransferAsync</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fromAccountId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">toAccountId</span><span class="p">,</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">default</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlConnection</span><span class="p">(</span><span class="n">connectionString</span><span class="p">);</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">conn</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">tx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">SqlTransaction</span><span class="p">)</span><span class="k">await</span><span class="w"> </span><span class="n">conn</span><span class="p">.</span><span class="n">BeginTransactionAsync</span><span class="p">(</span><span class="n">IsolationLevel</span><span class="p">.</span><span class="n">ReadCommitted</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">debit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlCommand</span><span class="p">(</span><span class="s">"UPDATE dbo.Accounts SET Balance = Balance - @Amt WHERE AccountID = @Id"</span><span class="p">,</span><span class="w"> </span><span class="n">conn</span><span class="p">,</span><span class="w"> </span><span class="n">tx</span><span class="p">);</span>
+<span class="w">            </span><span class="n">debit</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Amt"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Decimal</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">            </span><span class="n">debit</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Id"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Int</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fromAccountId</span><span class="p">;</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">debit</span><span class="p">.</span><span class="n">ExecuteNonQueryAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">credit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlCommand</span><span class="p">(</span><span class="s">"UPDATE dbo.Accounts SET Balance = Balance + @Amt WHERE AccountID = @Id"</span><span class="p">,</span><span class="w"> </span><span class="n">conn</span><span class="p">,</span><span class="w"> </span><span class="n">tx</span><span class="p">);</span>
+<span class="w">            </span><span class="n">credit</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Amt"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Decimal</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">            </span><span class="n">credit</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Id"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Int</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">toAccountId</span><span class="p">;</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">credit</span><span class="p">.</span><span class="n">ExecuteNonQueryAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="n">CommitAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">catch</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="n">RollbackAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+<span class="w">            </span><span class="k">throw</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-commit-rollback-transaction-savepointname"><bdi dir="ltr">Mistake 1:</bdi> نسيان <code dir="ltr">COMMIT</code> بعد <code dir="ltr">ROLLBACK TRANSACTION SavepointName</code></h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (تترك الـ <bdi dir="ltr">Transaction</bdi> مفتوحة وتحبس الـ <bdi dir="ltr">Locks</bdi>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">BEGIN</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="w">    </span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="p">(</span><span class="n">AccountID</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerName</span><span class="p">,</span><span class="w"> </span><span class="n">Balance</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="s1">'Mona Ali'</span><span class="p">,</span><span class="w"> </span><span class="mi">300</span><span class="p">.</span><span class="mi">00</span><span class="p">);</span>
+<span class="w">    </span><span class="n">SAVE</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="n">AfterInsert</span><span class="p">;</span>
+<span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">AccountID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">ROLLBACK</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="n">AfterInsert</span><span class="p">;</span>
+<span class="c1">-- غلط: نسيت COMMIT! الـ Transaction ما زالت مفتوحة (@@TRANCOUNT = 1)!</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (الصح — إغلاق الـ <bdi dir="ltr">Transaction</bdi> بـ <code dir="ltr">COMMIT</code> فوراً):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">BEGIN</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="w">    </span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="p">(</span><span class="n">AccountID</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerName</span><span class="p">,</span><span class="w"> </span><span class="n">Balance</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="s1">'Mona Ali'</span><span class="p">,</span><span class="w"> </span><span class="mi">300</span><span class="p">.</span><span class="mi">00</span><span class="p">);</span>
+<span class="w">    </span><span class="n">SAVE</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="n">AfterInsert</span><span class="p">;</span>
+<span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Accounts</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">Balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">AccountID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">ROLLBACK</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="n">AfterInsert</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span><span class="w"> </span><span class="c1">-- @@TRANCOUNT = 0</span>
+</code></pre></div>
+<h3 id="mistake-2-http-user-input-transaction"><bdi dir="ltr">Mistake 2:</bdi> وضع استدعاءات <bdi dir="ltr">HTTP</bdi> أو انتظار مستخدم (<bdi dir="ltr">User Input</bdi>) داخل <bdi dir="ltr">Transaction</bdi> مفتوحة!</h3>
+<p><strong>BAD:</strong> فتح <code dir="ltr">BEGIN TRANSACTION</code> في <bdi dir="ltr">C#</bdi>، ثم استدعاء <bdi dir="ltr">Payment Gateway API</bdi> (تأخذ 5 ثوانٍ!)، ثم <code dir="ltr">Commit</code> -&gt; النتيجة: صفوف قاعدة البيانات مقفولة 5 ثوانٍ كاملة فينهار التزامن وتحدث <bdi dir="ltr">Deadlocks</bdi> و <bdi dir="ltr">Connection Pool Exhaustion</bdi>!
+<strong>GOOD:</strong> نفذ كل الاستدعاءات الخارجية والحسابات <strong>قبل</strong> <code dir="ltr">BEGIN TRANSACTION</code>، واجعل الـ <bdi dir="ltr">Transaction</bdi> قصيرة جداً (مللي ثوانٍ فقط للـ <bdi dir="ltr">SQL</bdi> فقط).</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>اجعل كل <bdi dir="ltr">Transaction</bdi> قصيرة قدر الإمكان (<bdi dir="ltr">Short-Lived</bdi>):</strong> لا تضع فيها <bdi dir="ltr">Network Calls</bdi> ولا <bdi dir="ltr">Loops</bdi> ثقيلة ولا انتظار مستخدم.</li>
+<li><strong>طابق كل <code dir="ltr">BEGIN TRAN</code> بـ <code dir="ltr">COMMIT</code> أو <code dir="ltr">ROLLBACK</code></strong> وتأكد دائماً إن <code dir="ltr">@@TRANCOUNT</code> يعود إلى <code dir="ltr">0</code>.</li>
+<li><strong>لا تعتمد على الـ <bdi dir="ltr">Nested</bdi> <code dir="ltr">COMMIT</code> كحفظ فعلي:</strong> تذكر أن الـ <code dir="ltr">COMMIT</code> الخارجي الأخير فقط هو الذي يحفظ على الديسك.</li>
+<li><strong>رتّب الوصول للجداول والصفوف بنفس الترتيب</strong> في كل الـ <bdi dir="ltr">Transactions</bdi> (مثلاً دائماً حدّث الـ <code dir="ltr">AccountID</code> الأصغر أولاً) لمنع الـ <bdi dir="ltr">Deadlocks</bdi>!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li><strong>Preventing Deadlocks in Bank Transfers (<code dir="ltr">ORDER BY AccountID</code>):</strong> لو <bdi dir="ltr">Transaction A</bdi> بتحول من حساب <code dir="ltr">1</code> إلى <code dir="ltr">2</code>، وفي نفس اللحظة <bdi dir="ltr">Transaction B</bdi> بتحول من <code dir="ltr">2</code> إلى <code dir="ltr">1</code>، هيحصل <strong>Classic Deadlock (<code dir="ltr">Error 1205</code>)</strong>! القاعدة الهندسية في الأنظمة المالية: دائماً ابدأ بأخذ الـ <bdi dir="ltr">Lock</bdi> على الـ <code dir="ltr">AccountID</code> <strong>الأصغر أولاً</strong> (<code dir="ltr">MIN(from, to)</code> ثم <code dir="ltr">MAX(from, to)</code>), فتختفي الـ <bdi dir="ltr">Deadlocks</bdi> تماماً!</li>
+<li><strong>Transaction Log Growth from Long Open Transactions:</strong> طالما فيه <bdi dir="ltr">Transaction</bdi> واحدة مفتوحة في الداتابيز، <bdi dir="ltr">SQL Server</bdi> لا يستطيع إعادة استخدام مساحة الـ <bdi dir="ltr">Transaction Log</bdi> (<code dir="ltr">.ldf</code>) بعد نقطة بدايتها، مما قد يملأ الهارد ديسك بالكامل ويوقف الداتابيز!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-tcl-rollback-rollback-transaction-savepointname"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): إيه هي أوامر <bdi dir="ltr">TCL</bdi> الأربعة، وإيه الفرق بين <code dir="ltr">ROLLBACK</code> العادي و <code dir="ltr">ROLLBACK TRANSACTION SavepointName</code>؟</h3>
+<p><strong>Model Answer:</strong>
+أوامر <bdi dir="ltr">TCL</bdi> الأربعة هي: <code dir="ltr">BEGIN TRANSACTION</code> و <code dir="ltr">COMMIT</code> و <code dir="ltr">ROLLBACK</code> و <code dir="ltr">SAVE TRANSACTION</code>.</p>
+<ul>
+<li><strong><code dir="ltr">ROLLBACK</code> العادي</strong> يلغي كل التغييرات منذ بداية الـ <bdi dir="ltr">Transaction</bdi> ويغلقها (<code dir="ltr">@@TRANCOUNT = 0</code>).</li>
+<li>
+<p><strong><code dir="ltr">ROLLBACK TRANSACTION SavepointName</code></strong> يلغي فقط التغييرات التي حدثت بعد نقطة الـ <bdi dir="ltr">Savepoint</bdi>، وتظل الـ <bdi dir="ltr">Transaction</bdi> مفتوحة (<code dir="ltr">@@TRANCOUNT</code> لا يتغير) ولازم تقفلها لاحقاً بـ <code dir="ltr">COMMIT</code> أو <code dir="ltr">ROLLBACK</code> كامل.</p>
+</li>
+<li>
+<p><strong>Follow-up:</strong> هل ينفع تعمل <code dir="ltr">ROLLBACK</code> بعد ما نفذت <code dir="ltr">COMMIT</code>؟ (الإجابة: لا! بعد <code dir="ltr">COMMIT</code> تصبح التغييرات دائمة على الديسك).</p>
+</li>
+<li><strong>Red Flag Answer:</strong> "<code dir="ltr">ROLLBACK TRANSACTION AfterInsert</code> بتقفل الـ <bdi dir="ltr">Transaction</bdi> أوتوماتيك."</li>
+</ul>
+<h3 id="q2-mid-nested-transactions-sql-server-begin-tran-commit-rollback"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): هل الـ <bdi dir="ltr">Nested Transactions</bdi> في <bdi dir="ltr">SQL Server</bdi> حقيقية؟ إيه اللي يحصل لو عملت <code dir="ltr">BEGIN TRAN</code> داخلي و <code dir="ltr">COMMIT</code> داخلي ثم <code dir="ltr">ROLLBACK</code> خارجي؟</h3>
+<p><strong>Model Answer:</strong>
+<strong>لا، ليست حقيقية!</strong> في <bdi dir="ltr">SQL Server</bdi> الـ <code dir="ltr">COMMIT</code> الداخلي فقط ينقص <code dir="ltr">@@TRANCOUNT</code> بمقدار <code dir="ltr">1</code> ولا يحفظ شيئاً على الديسك. فلو عملت بعدها <code dir="ltr">ROLLBACK</code> في الـ <bdi dir="ltr">Outer Transaction</bdi>، <strong>كل التغييرات (بما فيها اللي اتعملها <code dir="ltr">COMMIT</code> داخلي!) بتتلغي تماماً!</strong> التغييرات لا تُحفظ نهائياً إلا عند الـ <code dir="ltr">COMMIT</code> الأخير الذي يوصل <code dir="ltr">@@TRANCOUNT</code> من <code dir="ltr">1</code> إلى <code dir="ltr">0</code>.</p>
+<ul>
+<li><strong>Follow-up:</strong> وهل أوامر <bdi dir="ltr">DDL</bdi> مثل <code dir="ltr">CREATE TABLE</code> و <code dir="ltr">TRUNCATE TABLE</code> بتتأثر بالـ <code dir="ltr">ROLLBACK</code> في <bdi dir="ltr">SQL Server</bdi>؟ (الإجابة: نعم! في <bdi dir="ltr">SQL Server</bdi> كل أوامر <bdi dir="ltr">DDL</bdi> و <code dir="ltr">TRUNCATE TABLE</code> قابلة للـ <code dir="ltr">ROLLBACK</code> بالكامل داخل <bdi dir="ltr">Transaction</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "التغييرات اللي اتعملها <code dir="ltr">COMMIT</code> داخلي بتتحفظ وما بتتأثرش بالـ <code dir="ltr">ROLLBACK</code> الخارجي."</li>
+</ul>
+<h3 id="q3-senior-endpoint-deadlocks-error-1205-deadlock"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): عندك <bdi dir="ltr">Endpoint</bdi> تحويل أموال بيحصل فيه <bdi dir="ltr">Deadlocks</bdi> متكررة (<code dir="ltr">Error 1205</code>) لما مستخدمين يحوّلوا لبعض في نفس الوقت. إزاي تمنع الـ <bdi dir="ltr">Deadlock</bdi> من جذوره؟</h3>
+<p><strong>Model Answer:</strong>
+الـ <bdi dir="ltr">Deadlock</bdi> بيحصل لأن <bdi dir="ltr">Transaction 1</bdi> تقفل <code dir="ltr">AccountID = 1</code> وتستنى <code dir="ltr">AccountID = 2</code>، بينما <bdi dir="ltr">Transaction 2</bdi> تقفل <code dir="ltr">AccountID = 2</code> وتستنى <code dir="ltr">AccountID = 1</code> (<bdi dir="ltr">Circular Wait</bdi>). الحل الجذري هو <strong>Consistent Lock Ordering</strong>: أرتب الحسابين تصاعدياً (<code dir="ltr">@FirstId = LEAST(@FromId, @ToId)</code>, <code dir="ltr">@SecondId = GREATEST(@FromId, @ToId)</code> في <bdi dir="ltr">SQL Server 2022+</bdi>) وأنفذ التحديث أو أخذ <code dir="ltr">UPDLOCK</code> بالترتيب نفسه دائماً (<code dir="ltr">1</code> ثم <code dir="ltr">2</code>)، بالإضافة إلى إبقاء الـ <bdi dir="ltr">Transaction</bdi> قصيرة جداً ووضع <bdi dir="ltr">Retry Policy</bdi> على <code dir="ltr">Error 1205</code> في <bdi dir="ltr">C#.</bdi></p>
+<ul>
+<li><strong>Follow-up:</strong> ليه ممنوع تحط <bdi dir="ltr">HTTP API call</bdi> جوه <code dir="ltr">SqlTransaction</code> مفتوحة؟ (الإجابة: لأنها تطيل مدة مسك الـ <bdi dir="ltr">Locks</bdi> لثوانٍ، مما يسبب <bdi dir="ltr">Blocking</bdi> شديد واستنزاف الـ <bdi dir="ltr">Connection Pool</bdi> ونمو الـ <bdi dir="ltr">Transaction Log</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "أحط <code dir="ltr">WITH (NOLOCK)</code> على كل الجداول عشان ما يحصلش <bdi dir="ltr">Deadlock.</bdi>"</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>الأمر / المفهوم</th>
+<th>السلوك الدقيق في <bdi dir="ltr">SQL Server</bdi></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code dir="ltr">BEGIN TRANSACTION</code></strong></td>
+<td>يبدأ <bdi dir="ltr">Transaction</bdi> ويزود <code dir="ltr">@@TRANCOUNT</code> بمقدار <code dir="ltr">+1</code></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">COMMIT</code></strong></td>
+<td>ينقص <code dir="ltr">@@TRANCOUNT</code> بمقدار <code dir="ltr">-1</code>؛ الحفظ الدائم يحدث فقط عند وصوله إلى <strong><code dir="ltr">0</code></strong></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">ROLLBACK</code></strong></td>
+<td>يلغي <strong>كل</strong> التغييرات منذ البداية ويصفر <code dir="ltr">@@TRANCOUNT</code> إلى <strong><code dir="ltr">0</code></strong></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">SAVE TRANSACTION Name</code></strong></td>
+<td>يضع <bdi dir="ltr">Savepoint</bdi> داخل <bdi dir="ltr">Transaction</bdi> مفتوحة (لا يغير <code dir="ltr">@@TRANCOUNT</code>)</td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">ROLLBACK TRAN Name</code></strong></td>
+<td>يتراجع حتى الـ <bdi dir="ltr">Savepoint</bdi> فقط (الـ <bdi dir="ltr">Transaction</bdi> تبقى مفتوحة وتحتاج <code dir="ltr">COMMIT</code>)</td>
+</tr>
+<tr>
+<td><strong>Table Variables (<code dir="ltr">@T</code>)</strong></td>
+<td><strong>لا</strong> تتأثر بالـ <code dir="ltr">ROLLBACK</code> (مفيدة لحفظ بيانات الـ <bdi dir="ltr">Error/Debug</bdi>)</td>
+</tr>
+<tr>
+<td><strong>DDL &amp; <code dir="ltr">TRUNCATE</code></strong></td>
+<td>قابلة للـ <strong><code dir="ltr">ROLLBACK</code></strong> بالكامل في <bdi dir="ltr">SQL Server</bdi></td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

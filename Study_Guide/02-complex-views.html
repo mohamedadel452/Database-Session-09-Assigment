@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 02: Complex Views (الـ Views المركبة للربط والتجميع والتقارير)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-02-complex-views-views"><bdi dir="ltr">Unit 02: Complex Views</bdi> (الـ <bdi dir="ltr">Views</bdi> المركبة للربط والتجميع والتقارير)</h1>
+<blockquote>
+<p><strong>Slides Covered:</strong> Slide 11, Slide 12, Slide 13, Slide 14<br/>
+<strong>Target Engine:</strong> Microsoft SQL Server (2016 SP1+ / 2019 / 2022 / 2025)</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>في <strong>Slide 11</strong> (<bdi dir="ltr">Section Divider</bdi>) و <strong>Slide 12</strong> (<code dir="ltr">Complex View</code>)، السلايد عرّفت الـ <strong>Complex View</strong> إنها <bdi dir="ltr">View</bdi> مبنية على <strong>أكتر من جدول (<code dir="ltr">more than one table</code>)</strong> باستخدام <code dir="ltr">JOIN</code>، أو تستخدم <strong><code dir="ltr">GROUP BY</code></strong> ودوال التجميع (<bdi dir="ltr">Aggregate functions</bdi>):</p>
+<ul>
+<li><strong>Key Points:</strong></li>
+<li>بتخفي استعلاماً طويلاً ومعقداً خلف اسم قصير ونظيف.</li>
+<li>تقدر تستخدم فيها <strong><code dir="ltr">JOIN</code></strong>, <strong><code dir="ltr">GROUP BY</code></strong>, <strong><code dir="ltr">SUM</code></strong>, <strong><code dir="ltr">COUNT</code></strong>، وأعمدة محسوبة (<bdi dir="ltr">calculated columns</bdi>).</li>
+<li>مثل أي <bdi dir="ltr">View</bdi> عادية، <strong>تخزّن الاستعلام فقط</strong> وليس البيانات؛ وبيتم تنفيذ الـ <code dir="ltr">JOIN</code> بين <code dir="ltr">Employees</code> و <code dir="ltr">Departments</code> على <code dir="ltr">DepartmentID</code> في كل مرة تُستعلم فيها الـ <bdi dir="ltr">View.</bdi></li>
+<li>تُستخدم أساساً لقراءة البيانات وإعداد التقارير (<strong>reports</strong>).</li>
+</ul>
+<p>في <strong>Slide 13</strong> (<code dir="ltr">Complex View — Join Example</code>)، السلايد قدمت مثال <strong><code dir="ltr">vw_EmployeeDetails</code></strong> اللي بتربط <code dir="ltr">Employees e</code> مع <code dir="ltr">Departments d</code> على <code dir="ltr">e.DepartmentID = d.DepartmentID</code> عشان تعرض اسم القسم (<code dir="ltr">DepartmentName</code>) جنب كل موظف:</p>
+<ul>
+<li>النتيجة (<code dir="ltr">SELECT * FROM vw_EmployeeDetails;</code>): 5 صفوف (<code dir="ltr">Ali Hassan -&gt; IT</code>, <code dir="ltr">Sara Ahmed -&gt; HR</code>, <code dir="ltr">Mona Ali -&gt; IT</code>, <code dir="ltr">Omar Khaled -&gt; Sales</code>, <code dir="ltr">Nour Adel -&gt; HR</code>).</li>
+</ul>
+<p>في <strong>Slide 14</strong> (<code dir="ltr">Complex View — Aggregate Example</code>)، السلايد قدمت مثال <strong><code dir="ltr">vw_DepartmentSummary</code></strong> اللي بتحسب عدد الموظفين (<code dir="ltr">COUNT(*) AS EmployeeCount</code>) وإجمالي المرتبات (<code dir="ltr">SUM(e.Salary) AS TotalSalary</code>) لكل قسم بـ <code dir="ltr">GROUP BY d.DepartmentName</code>:</p>
+<ul>
+<li>النتيجة: <code dir="ltr">IT (2, 47000.00)</code>، <code dir="ltr">HR (2, 35000.00)</code>، <code dir="ltr">Sales (1, 20000.00)</code>.</li>
+<li>السلايد أكدت إن الـ <bdi dir="ltr">View</bdi> دي <strong>للقراءة فقط (<code dir="ltr">read-only</code>)</strong> لأن صفوفها محسوبة فلا يمكن عمل <code dir="ltr">UPDATE</code> من خلالها.</li>
+<li>وعرضت إزاي تفلتر نتائج الـ <bdi dir="ltr">Aggregate View</bdi> بسهولة بـ <code dir="ltr">WHERE</code> عادية (بدل <code dir="ltr">HAVING</code>!):
+  <code dir="ltr">SELECT DepartmentName, TotalSalary FROM vw_DepartmentSummary WHERE EmployeeCount &gt; 1;</code> -&gt; يرجّع <code dir="ltr">IT</code> و <code dir="ltr">HR</code> فقط!</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Slide Corrections</bdi> &amp; <bdi dir="ltr">Important Gaps</bdi> (تصحيحات ونواقص السلايدز):</strong>
+1. <strong>متى يمكنك تعديل <bdi dir="ltr">Join View</bdi> بدون <bdi dir="ltr">Trigger</bdi>؟ (دقة تقنية):</strong> السلايد 14 قالت إن الـ <bdi dir="ltr">Aggregate View</bdi> للقراءة فقط وده صح 100%. أما الـ <strong>Join View</strong> بدون <code dir="ltr">GROUP BY</code> (مثل <code dir="ltr">vw_EmployeeDetails</code> في <bdi dir="ltr">Slide 13</bdi>)، ففي <bdi dir="ltr">SQL Server</bdi> تقدر تعمل <code dir="ltr">UPDATE</code> عليها <strong>بشرط واحد صارم</strong>: إن جملة <code dir="ltr">UPDATE</code> تعدّل أعمدة <strong>جدول أساسي واحد فقط</strong> (مثلاً <code dir="ltr">UPDATE vw_EmployeeDetails SET Salary = 26000 WHERE EmployeeID = 1;</code> ينجح! لكن <code dir="ltr">SET Salary = 26000, DepartmentName = 'Tech'</code> يفشل لأنهم من جدولين!).
+2. <strong>مشكلة الـ <code dir="ltr">INNER JOIN</code> في <code dir="ltr">vw_DepartmentSummary</code> (Slide 14):</strong> لأن الـ <bdi dir="ltr">View</bdi> استخدمت <code dir="ltr">INNER JOIN</code> بين <code dir="ltr">Employees</code> و <code dir="ltr">Departments</code>، أي قسم جديد فاضي (0 موظفين) <strong>مش هيظهر في التقرير!</strong> لو عايز تظهر كل الأقسام حتى الفاضية، لازم تبدأ من <code dir="ltr">dbo.Departments d LEFT JOIN dbo.Employees e</code> وتستخدم <code dir="ltr">COUNT(e.EmployeeID)</code> (مش <code dir="ltr">COUNT(*)</code>!) و <code dir="ltr">COALESCE(SUM(e.Salary), 0.00)</code>.
+3. <strong>كارثة تداخل الـ <bdi dir="ltr">Views</bdi> (<bdi dir="ltr">Nested Views / Views on Views</bdi>):</strong> السلايدز ما حذرتش من أسوأ <bdi dir="ltr">Anti-Pattern</bdi> في عالم <bdi dir="ltr">SQL Server</bdi> وهو بناء <bdi dir="ltr">View</bdi> جوه <bdi dir="ltr">View</bdi> جوه <bdi dir="ltr">View</bdi> (4–5 مستويات)! ده بيدمر خطة الـ <bdi dir="ltr">Query Optimizer</bdi> ويخليه يعمل <bdi dir="ltr">Joins</bdi> لجداول إنت مش طالب منها ولا عمود!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إن مدير الشركة كل يوم الصبح بيطلب من المحاسب تقرير: "هاتلي أسماء الأقسام، وعدد موظفين كل قسم، وإجمالي مرتباتهم":</p>
+<ul>
+<li>بدل ما المحاسب كل يوم يفتح ملف <code dir="ltr">Employees</code> وملف <code dir="ltr">Departments</code> ويقعد يربط بينهم (<code dir="ltr">JOIN</code>) ويجمعهم بالآلة الحاسبة (<code dir="ltr">GROUP BY</code> + <code dir="ltr">SUM</code>), عملنا له <strong>شاشة تقرير جاهزة (<code dir="ltr">vw_DepartmentSummary</code>)</strong>!</li>
+<li>دلوقتي المدير يقدر يسأل الشاشة دي مباشرة: "هاتلي الأقسام اللي فيها أكتر من موظف (<code dir="ltr">WHERE EmployeeCount &gt; 1</code>)" من غير ما يكتب سطر <code dir="ltr">JOIN</code> ولا <code dir="ltr">GROUP BY</code> ولا <code dir="ltr">HAVING</code>!</li>
+<li>لكن لو المدير حاول يمسك القلم ويعدل رقم "إجمالي المرتبات = 47,000" على شاشة التقرير، المحاسب هيقوله: "ده رقم محسوب (<strong>read-only</strong>)؛ عشان تغيره لازم تعدّل مرتبات الموظفين نفسهم في جدول <code dir="ltr">Employees</code>!"</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-complete-working-examples-join-view-aggregate-view-left-join-empty-dept-fix" style="text-align: right;">3.1 Complete Working Examples (Join View, Aggregate View &amp; Left-Join Empty-Dept Fix)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">-- 1) Complex View بالـ JOIN (Slide 13 — مع dbo. و CREATE OR ALTER)</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">ALTER</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_EmployeeDetails</span>
+<span class="k">AS</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">e</span><span class="p">.</span><span class="n">EmployeeID</span><span class="p">,</span>
+<span class="w">    </span><span class="n">e</span><span class="p">.</span><span class="n">EmployeeName</span><span class="p">,</span>
+<span class="w">    </span><span class="n">e</span><span class="p">.</span><span class="n">Salary</span><span class="p">,</span>
+<span class="w">    </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Employees</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">e</span>
+<span class="k">INNER</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Departments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">d</span>
+<span class="w">    </span><span class="k">ON</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentID</span><span class="p">;</span>
+<span class="k">GO</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">EmployeeID</span><span class="p">,</span><span class="w"> </span><span class="n">EmployeeName</span><span class="p">,</span><span class="w"> </span><span class="n">Salary</span><span class="p">,</span><span class="w"> </span><span class="n">DepartmentName</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_EmployeeDetails</span><span class="p">;</span>
+
+<span class="c1">-- 2) Complex View بالـ GROUP BY و Aggregates (Slide 14 — نسخة دقيقة تعالج الأقسام الفاضية بـ LEFT JOIN!)</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">ALTER</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSummary</span>
+<span class="k">AS</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="n">EmployeeID</span><span class="p">)</span><span class="w">            </span><span class="k">AS</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COALESCE</span><span class="p">(</span><span class="k">SUM</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="n">Salary</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">00</span><span class="p">)</span><span class="w">  </span><span class="k">AS</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Departments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">d</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Employees</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">e</span>
+<span class="w">    </span><span class="k">ON</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentID</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span><span class="p">;</span>
+<span class="k">GO</span>
+
+<span class="c1">-- عرض الكل وفلترة المجاميع بـ WHERE بسيطة</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">DepartmentName</span><span class="p">,</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="p">,</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSummary</span><span class="p">;</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">DepartmentName</span><span class="p">,</span><span class="w"> </span><span class="n">TotalSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSummary</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">EmployeeCount</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="c1">-- IT و HR فقط</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-how-the-query-optimizer-simplifies-complex-views-join-elimination" style="text-align: right;">3.2 How the Query Optimizer Simplifies Complex Views (Join Elimination!)</h3>
+<p>معلومة متقدمة مذهلة عن <strong>SQL Server Query Optimizer</strong>:
+لما تكتب <code dir="ltr">SELECT EmployeeID, EmployeeName FROM dbo.vw_EmployeeDetails;</code> (لاحظ إنك ما طلبتش <code dir="ltr">DepartmentName</code> خالص!):</p>
+<ul>
+<li>لأن <code dir="ltr">dbo.Employees.DepartmentID</code> عليه <strong>Trusted <code dir="ltr">FOREIGN KEY</code> NOT NULL</strong> يشير إلى <code dir="ltr">dbo.Departments.DepartmentID</code> (وهو <code dir="ltr">PRIMARY KEY</code>)، الـ <bdi dir="ltr">Optimizer</bdi> ذكي كفاية إنه يعمل <strong>Join Elimination</strong> ويلغي قراءة جدول <code dir="ltr">dbo.Departments</code> تماماً من الـ <bdi dir="ltr">Execution Plan</bdi>!</li>
+<li>لكن لو الـ <bdi dir="ltr">Foreign Key</bdi> مش موجود أو <code dir="ltr">UNTRUSTED</code> (<code dir="ltr">WITH NOCHECK</code>)، الـ <bdi dir="ltr">Optimizer</bdi> <strong>مضطر يعمل الـ <code dir="ltr">JOIN</code></strong> مع <code dir="ltr">Departments</code> في كل مرة حتى لو ما طلبتش منه أي عمود!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>خطر تداخل الـ <bdi dir="ltr">Views</bdi> (<code dir="ltr">Views on Views</code> Anti-Pattern):</strong>
+   لو عملت <code dir="ltr">vw_Level1</code> -&gt; <code dir="ltr">vw_Level2</code> -&gt; <code dir="ltr">vw_Level3</code> -&gt; <code dir="ltr">vw_Level4</code>، كل طبقة بتضيف <bdi dir="ltr">Joins</bdi> و <bdi dir="ltr">Subqueries</bdi> و <bdi dir="ltr">Aggregations.</bdi> لما الاستعلام النهائي يتفك (<bdi dir="ltr">View Expansion</bdi>)، بيطلع <bdi dir="ltr">Query</bdi> وحشية من 15 جدول، فالـ <bdi dir="ltr">Query Optimizer</bdi> بيوصل لـ <strong><code dir="ltr">Reason For Early Termination = TimeOut</code></strong> ويديك خطة تنفيذ كارثية بطيئة!</p>
+</li>
+<li>
+<p><strong>تمكين الـ <code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>/<code dir="ltr">DELETE</code> على <bdi dir="ltr">Complex Join Views:</bdi></strong>
+   لو محتاج فعلاً تطبيق قديم يعمل <code dir="ltr">INSERT</code> أو <code dir="ltr">UPDATE</code> على <code dir="ltr">vw_EmployeeDetails</code> (اللي فيها <code dir="ltr">Employees</code> + <code dir="ltr">Departments</code>), بتضيف عليها <strong><code dir="ltr">INSTEAD OF</code> Trigger</strong> (زي ما شرحنا بالتفصيل في <bdi dir="ltr">Session 07 Unit 08</bdi>).</p>
+</li>
+<li>
+<p><strong>إلزام تسمية الأعمدة المحسوبة (<bdi dir="ltr">Column Aliases</bdi>):</strong>
+   جوه أي <code dir="ltr">CREATE VIEW</code>، أي عمود محسوب أو <bdi dir="ltr">Aggregate</bdi> (زي <code dir="ltr">COUNT(*)</code> أو <code dir="ltr">SUM(Salary)</code>) <strong>لازم</strong> تديله <bdi dir="ltr">Alias</bdi> (<code dir="ltr">AS EmployeeCount</code>) وإلا <bdi dir="ltr">SQL Server</bdi> يرفض إنشاء الـ <bdi dir="ltr">View</bdi> بـ <code dir="ltr">Msg 4511: Create View or Function failed because no column name was specified</code>!</p>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-complex-view-vs-common-table-expression-cte-vs-derived-table" style="text-align: right;">5.1 Complex View vs Common Table Expression (CTE) vs Derived Table</h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th>Complex View</th>
+<th>CTE (<code dir="ltr">WITH CteName AS (SELECT 1)</code>)</th>
+<th>Derived Table (<code dir="ltr">FROM (SELECT 1) AS T</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>إعادة الاستخدام (<bdi dir="ltr">Reusability</bdi>)</strong></td>
+<td><strong>محفوظة في الـ <bdi dir="ltr">Database</bdi></strong> وتُستخدم من كل الاستعلامات والتطبيقات</td>
+<td>مؤقتة — تعيش <strong>لجملة <bdi dir="ltr">SQL</bdi> واحدة فقط</strong></td>
+<td>مؤقتة — تعيش لجملة <bdi dir="ltr">SQL</bdi> واحدة فقط</td>
+</tr>
+<tr>
+<td><strong>تخزين البيانات</strong></td>
+<td>لا (إلا <bdi dir="ltr">Indexed View</bdi>)</td>
+<td>لا (تُفك <bdi dir="ltr">Inline</bdi> في الخطة)</td>
+<td>لا (تُفك <bdi dir="ltr">Inline</bdi> في الخطة)</td>
+</tr>
+<tr>
+<td><strong>دعم الاستدعاء الذاتي (<bdi dir="ltr">Recursion</bdi>)</strong></td>
+<td>لا</td>
+<td><strong>نعم (<bdi dir="ltr">Recursive CTEs</bdi>)</strong></td>
+<td>لا</td>
+</tr>
+<tr>
+<td><strong>الأمان والصلاحيات (<code dir="ltr">GRANT SELECT</code>)</strong></td>
+<td><strong>مدعوم</strong></td>
+<td>غير مدعوم</td>
+<td>غير مدعوم</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> لو الاستعلام المركب هيتكرر في أكتر من تقرير أو تطبيق أو محتاج صلاحيات أمان، اعمله <strong>Complex View</strong>؛ لو مستخدم في <bdi dir="ltr">Query</bdi> واحدة فقط (أو محتاج <bdi dir="ltr">Recursion</bdi>)، استخدم <strong>CTE</strong>.</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>Complex View:</strong> <bdi dir="ltr">View</bdi> مبنية على جدولين أو أكثر باستخدام <code dir="ltr">JOIN</code>، أو تحتوي على <code dir="ltr">GROUP BY</code> أو دوال تجميع (<code dir="ltr">COUNT</code>, <code dir="ltr">SUM</code>, <code dir="ltr">AVG</code>) أو أعمدة محسوبة.</li>
+<li><strong>Join Elimination:</strong> تحسين ذكي في الـ <bdi dir="ltr">Query Optimizer</bdi> يحذف جدولاً غير مستخدم من الـ <code dir="ltr">JOIN</code> داخل <bdi dir="ltr">View</bdi> إذا كانت الـ <bdi dir="ltr">Foreign Key Constraints</bdi> تثبت عدم تأثر عدد الصفوف.</li>
+<li><strong>Nested Views (Views on Views):</strong> بناء <bdi dir="ltr">View</bdi> تعتمد في استعلامها على <bdi dir="ltr">Views</bdi> أخرى؛ يُعد <bdi dir="ltr">Anti-Pattern</bdi> عند تجاوز مستويين لما يسببه من تعقيد خطط التنفيذ.</li>
+<li><strong>Read-Only View:</strong> <bdi dir="ltr">View</bdi> لا يمكن تنفيذ <code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>/<code dir="ltr">DELETE</code> مباشرة عليها بسبب احتوائها على <code dir="ltr">GROUP BY</code> أو دوال تجميع أو <code dir="ltr">DISTINCT</code> أو أعمدة محسوبة.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في تطبيقات <strong>Power BI / SSRS / ASP.NET Core Reporting</strong>، فريق الـ <bdi dir="ltr">Backend</bdi> بيعمل طبقة تقارير معزولة في <bdi dir="ltr">Schema</bdi> منفصلة (مثل <code dir="ltr">rpt.vw_DepartmentSummary</code>) بحيث محللي البيانات يقرأوا التقارير بصلاحية <code dir="ltr">SELECT</code> على <code dir="ltr">rpt</code> <bdi dir="ltr">Schema</bdi> فقط بدون أي وصول مباشر لجداول الـ <code dir="ltr">dbo</code> التشغيلية، وبكود واحد موحد لكل الشاشات:</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">-- مثال واقعي: تقرير الإدارة التنفيذية للأقسام ذات الميزانية الأعلى</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">DepartmentName</span><span class="p">,</span>
+<span class="w">    </span><span class="n">EmployeeCount</span><span class="p">,</span>
+<span class="w">    </span><span class="n">TotalSalary</span><span class="p">,</span>
+<span class="w">    </span><span class="k">CAST</span><span class="p">(</span><span class="n">TotalSalary</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">NULLIF</span><span class="p">(</span><span class="n">EmployeeCount</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="nb">DECIMAL</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span><span class="mi">2</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">AvgSalary</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_DepartmentSummary</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">TotalSalary</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p>بهذا الأسلوب، أي تعديل في منطق حساب الرواتب يتم في مكان واحد داخل الـ <bdi dir="ltr">Complex View</bdi> وينعكس فوراً على كل لوحات الـ <bdi dir="ltr">BI</bdi> والتطبيقات!</p>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-count-left-join-aggregate-view-1-0"><bdi dir="ltr">Mistake 1:</bdi> استخدام <code dir="ltr">COUNT(*)</code> مع <code dir="ltr">LEFT JOIN</code> في <bdi dir="ltr">Aggregate View</bdi> (يحسب القسم الفاضي 1 بدل 0!)</h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (القسم الفاضي يظهر فيه <code dir="ltr">EmployeeCount = 1</code> بالغلط!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">ALTER</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_BadDeptCount</span>
+<span class="k">AS</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span><span class="p">,</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">EmployeeCount</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Departments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">d</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Employees</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentID</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span><span class="p">;</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (الصح — <code dir="ltr">COUNT(e.EmployeeID)</code> يحسب <code dir="ltr">0</code> للأقسام الفاضية):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">ALTER</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">vw_GoodDeptCount</span>
+<span class="k">AS</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span><span class="p">,</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="n">EmployeeID</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">EmployeeCount</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Departments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">d</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">dbo</span><span class="p">.</span><span class="n">Employees</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">DepartmentID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentID</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">DepartmentName</span><span class="p">;</span>
+</code></pre></div>
+<h3 id="mistake-2-45-nested-views"><bdi dir="ltr">Mistake 2:</bdi> بناء 4–5 طبقات من الـ <bdi dir="ltr">Nested Views</bdi> فوق بعضها</h3>
+<p><strong>BAD:</strong> <code dir="ltr">vw_Report</code> تقرأ من <code dir="ltr">vw_SalesWithTax</code> التي تقرأ من <code dir="ltr">vw_OrdersWithCustomers</code> التي تقرأ من <code dir="ltr">vw_ActiveOrders</code> -&gt; خطط تنفيذ بطيئة جداً وصيانة كابوسية.
+<strong>GOOD:</strong> ابنِ كل <bdi dir="ltr">Complex View</bdi> مباشرة فوق الـ <bdi dir="ltr">Base Tables</bdi>، وإذا تكرر جزء كبير جداً فكّر في <strong>Indexed View</strong> أو <bdi dir="ltr">Stored Procedure.</bdi></p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>استخدم <bdi dir="ltr">Aliases</bdi> واضحة لكل عمود محسوب أو <bdi dir="ltr">Aggregate</bdi></strong> داخل <bdi dir="ltr">Complex Views.</bdi></li>
+<li><strong>افحص احتياجك لـ <code dir="ltr">INNER JOIN</code> مقابل <code dir="ltr">LEFT JOIN</code></strong> في تقارير التجميع حتى لا تختفي الكيانات الفارغة.</li>
+<li><strong>حافظ على الـ <bdi dir="ltr">Foreign Keys</bdi> بحالة <code dir="ltr">TRUSTED</code></strong> ليتمكن الـ <bdi dir="ltr">Optimizer</bdi> من تنفيذ <bdi dir="ltr">Join Elimination.</bdi></li>
+<li><strong>تجنب الـ <bdi dir="ltr">Nested Views</bdi></strong> (حد أقصى طبقة واحدة فوق الجداول الأساسية) حتى لا يرهق الـ <bdi dir="ltr">View Expansion</bdi> الـ <bdi dir="ltr">Query Optimizer.</bdi></li>
+<li><strong>راقب الـ <bdi dir="ltr">Execution Plan</bdi> دائماً</strong> للتأكد من حدوث <bdi dir="ltr">Predicate Pushdown</bdi> و <bdi dir="ltr">Join Elimination</bdi> وعدم سحب جداول غير مطلوبة.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li><strong>Why Complex Views Can Hide Performance Bombs:</strong> لو <bdi dir="ltr">Complex View</bdi> فيها <code dir="ltr">LEFT JOIN</code> على 6 جداول و <code dir="ltr">SUM</code>، والمطور في <bdi dir="ltr">C#</bdi> عمل <code dir="ltr">SELECT TOP 10 * FROM vw_HeavyReport WHERE EmployeeID = 5</code>، أحياناً الـ <code dir="ltr">GROUP BY</code> أو <code dir="ltr">DISTINCT</code> جوه الـ <bdi dir="ltr">View</bdi> تمنع الـ <strong>Predicate Pushdown</strong> فيضطر <bdi dir="ltr">SQL Server</bdi> يجمع ملايين الصفوف الأول قبل ما يفلتر! لو الـ <bdi dir="ltr">Complex View</bdi> بتتقرأ بآلاف المرات يومياً على جداول ضخمة، دي الإشارة المباشرة إننا ننتقل لـ <strong>Indexed View</strong> (Unit 03)!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-simple-view-complex-view-vw_departmentsummary-read-only"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): إيه الفرق بين <bdi dir="ltr">Simple View</bdi> و <bdi dir="ltr">Complex View</bdi>، وليه <code dir="ltr">vw_DepartmentSummary</code> بتكون <bdi dir="ltr">Read-Only</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+الـ <strong>Simple View</strong> مبنية على جدول واحد بدون <code dir="ltr">GROUP BY</code> أو <bdi dir="ltr">Aggregates</bdi>، وعادة يمكن التعديل من خلالها. أما الـ <strong>Complex View</strong> فمبنية على عدة جداول (<code dir="ltr">JOIN</code>) أو تحتوي على <code dir="ltr">GROUP BY</code> ودوال تجميع (<code dir="ltr">SUM</code>, <code dir="ltr">COUNT</code>)، و <code dir="ltr">vw_DepartmentSummary</code> بتكون <bdi dir="ltr">Read-Only</bdi> لأن كل صف فيها هو <strong>ناتج تجميع لعدة صفوف</strong>، فـ <bdi dir="ltr">SQL Server</bdi> لا يعرف كيف يوزع تعديل <code dir="ltr">TotalSalary</code> على صفوف الموظفين الفردية.</p>
+<ul>
+<li><strong>Follow-up:</strong> هل مسموح تفلتر <code dir="ltr">vw_DepartmentSummary</code> بـ <code dir="ltr">WHERE EmployeeCount &gt; 1</code> في الاستعلام الخارجي؟ (الإجابة: نعم، لأن <code dir="ltr">EmployeeCount</code> أصبح عموداً عادياً في واجهة الـ <bdi dir="ltr">View</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "الـ <bdi dir="ltr">Complex View</bdi> بتخزن نتيجة الـ <code dir="ltr">JOIN</code> على الديسك عشان تبقى أسرع."</li>
+</ul>
+<h3 id="q2-mid-views-views-nested-views-anti-pattern-sql-server"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): ليه بناء <bdi dir="ltr">Views</bdi> فوق <bdi dir="ltr">Views</bdi> (<code dir="ltr">Nested Views</code>) يعتبر <bdi dir="ltr">Anti-Pattern</bdi> خطير على الأداء في <bdi dir="ltr">SQL Server</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+لأن كل <bdi dir="ltr">View</bdi> عادية بيتم فكها (<bdi dir="ltr">View Expansion</bdi>) وقت الـ <bdi dir="ltr">Compilation</bdi>؛ فتداخل 4 أو 5 <bdi dir="ltr">Views</bdi> بينتج استعلاماً ضخماً فيه <bdi dir="ltr">Joins</bdi> مكررة أو غير مطلوبة و <bdi dir="ltr">Subqueries</bdi> متشابكة، مما يرهق الـ <bdi dir="ltr">Query Optimizer</bdi> (يصل لـ <bdi dir="ltr">Optimization Timeout</bdi>) ويمنع أحياناً الـ <bdi dir="ltr">Predicate Pushdown</bdi>، فيؤدي لخطط تنفيذ بطيئة جداً وصعوبة شديدة في الـ <bdi dir="ltr">Debugging.</bdi></p>
+<ul>
+<li><strong>Follow-up:</strong> إمتى الـ <bdi dir="ltr">Optimizer</bdi> يقدر يلغي جدول غير مطلوب من <code dir="ltr">JOIN</code> داخل <bdi dir="ltr">View</bdi>؟ (الإجابة: عبر <strong>Join Elimination</strong> لما يكون فيه <bdi dir="ltr">Trusted Foreign Key</bdi> يضمن إن الـ <code dir="ltr">JOIN</code> لا يغير عدد الصفوف).</li>
+<li><strong>Red Flag Answer:</strong> "الـ <bdi dir="ltr">Nested Views</bdi> بتساعد على الـ <bdi dir="ltr">Clean Code</bdi> ومالهاش أي تأثير على الأداء."</li>
+</ul>
+<h3 id="q3-senior-complex-view-vw_employeedetails-inner-join-employees-departments-update-vw_employeedetails-set-salary-26000-where-employeeid-1-salary-departmentname"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): عندك <bdi dir="ltr">Complex View</bdi> (<code dir="ltr">vw_EmployeeDetails</code>) بتعمل <code dir="ltr">INNER JOIN</code> بين <code dir="ltr">Employees</code> و <code dir="ltr">Departments</code>. هل تقدر تعمل <code dir="ltr">UPDATE vw_EmployeeDetails SET Salary = 26000 WHERE EmployeeID = 1;</code>؟ وماذا لو حاولت تعديل <code dir="ltr">Salary</code> و <code dir="ltr">DepartmentName</code> معاً؟</h3>
+<p><strong>Model Answer:</strong>
+نعم، <code dir="ltr">UPDATE</code> على عمود <code dir="ltr">Salary</code> وحده <strong>ينجح</strong> لأنه يمس أعمدة <strong>جدول أساسي واحد فقط</strong> (<code dir="ltr">Employees</code>) بدون <code dir="ltr">GROUP BY</code> أو <code dir="ltr">DISTINCT</code>. أما تعديل <code dir="ltr">Salary</code> و <code dir="ltr">DepartmentName</code> معاً في نفس جملة الـ <code dir="ltr">UPDATE</code> <strong>يفشل</strong> (<code dir="ltr">Msg 4405: View or function is not updatable because the modification affects multiple base tables</code>)، ولتمكينه تحتاج <strong><code dir="ltr">INSTEAD OF UPDATE</code> Trigger</strong> على الـ <bdi dir="ltr">View.</bdi></p>
+<ul>
+<li><strong>Follow-up:</strong> وماذا لو عملت <code dir="ltr">DELETE FROM vw_EmployeeDetails WHERE EmployeeID = 1;</code>؟ (الإجابة: يفشل بـ <code dir="ltr">Msg 4405</code> لأن <code dir="ltr">DELETE</code> يمس كل الجداول المشاركة في الـ <code dir="ltr">JOIN</code>!).</li>
+<li><strong>Red Flag Answer:</strong> "ممنوع أي <code dir="ltr">UPDATE</code> على أي <bdi dir="ltr">View</bdi> فيها <code dir="ltr">JOIN</code>."</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Complex View</strong></td>
+<td>مبنية على <code dir="ltr">JOIN</code> أو <code dir="ltr">GROUP BY</code> / <bdi dir="ltr">Aggregates</bdi>؛ تخزن الاستعلام فقط</td>
+</tr>
+<tr>
+<td><strong>Join View (<code dir="ltr">vw_EmployeeDetails</code>)</strong></td>
+<td><code dir="ltr">UPDATE</code> مسموح لو يمس جدولاً واحداً فقط؛ <code dir="ltr">DELETE</code> ممنوع بدون <code dir="ltr">INSTEAD OF</code> Trigger</td>
+</tr>
+<tr>
+<td><strong>Aggregate View (<code dir="ltr">vw_DepartmentSummary</code>)</strong></td>
+<td><bdi dir="ltr">Read-Only</bdi> دائماً؛ يمكن فلترة نتائجها بـ <code dir="ltr">WHERE</code> في الاستعلام الخارجي</td>
+</tr>
+<tr>
+<td><strong>تجنب دائماً</strong></td>
+<td><code dir="ltr">COUNT(*)</code> مع <code dir="ltr">LEFT JOIN</code> (استخدم <code dir="ltr">COUNT(Col)</code>) · تداخل <code dir="ltr">Views on Views</code></td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>
